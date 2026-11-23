@@ -1,0 +1,7 @@
+# version target package-architecture format SDK filename SHA256
+24.10.8 x86/64 x86_64 ipk openwrt-sdk-24.10.8-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst ac4a0405d2eea821b06f93c14ba13ffa90ad0457648903df7dde02570027ab21
+24.10.8 mediatek/filogic aarch64_cortex-a53 ipk openwrt-sdk-24.10.8-mediatek-filogic_gcc-13.3.0_musl.Linux-x86_64.tar.zst d9fd074f281823a3023e8f6a73aaac598018c898ec9ac4d1c507b596930d7482
+24.10.8 mediatek/mt7623 arm_cortex-a7_neon-vfpv4 ipk openwrt-sdk-24.10.8-mediatek-mt7623_gcc-13.3.0_musl_eabi.Linux-x86_64.tar.zst 92666f31c49bee8abed7d931816ed4354397327badc219461c931f0ab32dcd56
+25.12.6 x86/64 x86_64 apk openwrt-sdk-25.12.6-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst 1864152619092e781fa36a401960c8e9ae42d6a364c44ee5f0b197ca5f3c0fcc
+25.12.6 mediatek/filogic aarch64_cortex-a53 apk openwrt-sdk-25.12.6-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst 1c04ac47bdfc361d6aab299eb520d570e368013dedcb8d29cf39dc7168ae642e
+25.12.6 mediatek/mt7623 arm_cortex-a7_neon-vfpv4 apk openwrt-sdk-25.12.6-mediatek-mt7623_gcc-14.3.0_musl_eabi.Linux-x86_64.tar.zst 45acc4068e8357055871074c44b0f6f6e0999d7d29b842c33bcbd7e7c92c9c57

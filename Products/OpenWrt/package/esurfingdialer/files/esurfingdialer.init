@@ -1,0 +1,93 @@
+#!/bin/sh /etc/rc.common
+
+USE_PROCD=1
+START=95
+STOP=10
+
+. /usr/libexec/esurfing-credentials.sh
+
+start_service() {
+	local enabled username wan physical daily begin end tz account revision generation secret temporary capture
+	config_load esurfingdialer
+	config_get_bool enabled main enabled 0
+	[ "$enabled" = 1 ] || return 0
+	config_get account main active_account
+	secret=/etc/esurfingdialer/password
+	config_get revision main service_revision
+	generation="$revision"
+	if [ -n "$account" ] && [ "$account" != legacy ]; then
+		case "$account" in a*[!a-z0-9]*|[!a]*|*[!a-z0-9]*) return 1;; esac
+		[ "${#account}" -le 40 ] || return 1
+		config_get username "$account" username
+		config_get revision "$account" revision "$revision"
+		secret="/etc/esurfingdialer/accounts/$account"
+	else
+		config_get username main username
+	fi
+	[ -n "$username" ] && password_is_set "$secret" || {
+		logger -t esurfingdialer '未启动：请配置用户名和 /etc/esurfingdialer/password'
+		return 1
+	}
+	config_get wan main wan_interface
+	config_get physical main wan_physical_interface
+	config_get_bool daily main daily_restart_enabled 1
+	config_get_bool capture main capture_bootstrap 0
+	config_get begin main restart_start_hour 4
+	config_get end main restart_end_hour 6
+	case "$begin:$end" in *[!0-9:]*|:*|*:) return 1;; esac
+	[ "$begin" -le 23 ] && [ "$end" -le 24 ] && [ "$begin" -lt "$end" ] || return 1
+	# Use the router's POSIX timezone; scheduled restart windows remain UTC+8.
+	tz="$(uci -q get system.@system[0].timezone)"
+	[ -n "$tz" ] || tz=UTC
+	umask 077
+	/usr/libexec/esurfing-prepare || return 1
+	# Only the selected secret is copied out of the root-only account store.
+	temporary=$(mktemp /tmp/esurfingdialer/password.XXXXXX) || return 1
+	if ! cat "$secret" > "$temporary" || ! chown root:esurfing "$temporary" || ! chmod 640 "$temporary"; then
+		rm -f "$temporary"; return 1
+	fi
+	mv -f "$temporary" /tmp/esurfingdialer/password || return 1
+	procd_open_instance
+	procd_set_param data "account=$account" "revision=$revision" "generation=$generation"
+	procd_set_param command /usr/libexec/esurfingdialer-run
+	procd_set_param user esurfing
+	procd_set_param group esurfing
+	procd_set_param env "DIALER_USER=$username" \
+		"ESURFING_CONFIG_REVISION=$account:$revision:$generation" \
+		DIALER_PASSWORD_FILE=/tmp/esurfingdialer/password \
+		STATE_DIR=/etc/esurfingdialer/state HEALTH_DIR=/tmp/esurfingdialer/run LOG_DIR=/tmp/esurfingdialer/logs \
+		NATIVE_MODULE_LIBRARY=/tmp/esurfingdialer/run/android32-2082-loader.so \
+		"NATIVE_CAPTURE_BOOTSTRAP=$capture" \
+		"WAN_INTERFACE=$wan" "WAN_PHYSICAL_INTERFACE=$physical" "TZ=$tz" \
+		"DAILY_RESTART_ENABLED=$daily" \
+		"DAILY_RESTART_SAFE_WINDOW_START_HOUR=$begin" "DAILY_RESTART_SAFE_WINDOW_END_HOUR=$end" \
+		LOG_FILE_MAX_BYTES=262144 LOG_TOTAL_MAX_BYTES=1048576 LOG_ROTATED_FILES=2 LOG_RETENTION_DAYS=1 \
+		HEALTH_WRITE_INTERVAL_SECONDS=5
+	# Restart also on a clean planned exit. Stop through procd disables respawn.
+	procd_set_param respawn 3600 10 5
+	procd_set_param term_timeout 30
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+reload_service() (
+	# rc_procd submits the instance list even if start_service fails.
+	# Keep the existing instance when preparation fails.
+	procd_open_service esurfingdialer /etc/init.d/esurfingdialer || exit 1
+	start_service || exit 1
+	_procd_ubus_call() {
+		local payload result
+		payload=$(json_dump) || return 1
+		ubus call service "$1" "$payload"
+		result=$?
+		json_cleanup
+		return "$result"
+	}
+	json_set_namespace procd
+	_procd_close_service set
+)
+
+service_triggers() {
+	procd_add_reload_trigger esurfingdialer
+}

@@ -8,6 +8,7 @@ std::unique_ptr<Cipher> load_session_cipher(std::span<const std::uint8_t> module
     const auto configured=std::getenv("NATIVE_MODULE_LIBRARY");
     const auto library=read_known_native_library(configured?configured:"/app/module-profiles/android32-2082-loader.so");
     auto material=decode_module(module,library);
+    if(material.cipher==ModuleCipher::double_aes128_cbc)return std::make_unique<Cipher>(material.algorithm_id,material.aes_keys,material.aes_iv);
     if(material.cipher==ModuleCipher::sm4_cbc)return std::make_unique<Cipher>(material.algorithm_id,material.sm4_key,material.sm4_iv);
     return std::make_unique<Cipher>(material.algorithm_id,material.key,material.iv);
 }

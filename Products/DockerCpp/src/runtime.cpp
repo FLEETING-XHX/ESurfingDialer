@@ -76,7 +76,8 @@ int run_native(){
     try {
         const auto directory=std::filesystem::path(env("STATE_DIR","/data"));
         auto config=RuntimeConfig::read([](const char* name){return env(name);});
-        StateStore store(directory);Core core(config.policy);std::mutex mutex;
+        const auto health_directory=std::filesystem::path(env("HEALTH_DIR",directory.string().c_str()));
+        StateStore store(directory,health_directory);Core core(config.policy);std::mutex mutex;
         RestartPlanner planner(directory/"daily-restart.json",config.daily_restart_enabled,config.restart_start_hour,config.restart_end_hour);
         auto event=[&](auto fn){std::lock_guard guard(mutex);return fn(core);};
         auto identity=load_identity(directory,[](const char* name){return env(name);});
@@ -88,7 +89,7 @@ int run_native(){
 #endif
         EventLog log(LogConfig::read(directory,[](const char* name){return env(name);}));
         try{
-            if(std::get<bool>(parse_state_json(read_state_file(directory/"health.json")).at("processAlive")))log.write(LogEvent::unclean_previous_exit);
+            if(std::get<bool>(parse_state_json(read_state_file(health_directory/"health.json")).at("processAlive")))log.write(LogEvent::unclean_previous_exit);
         }catch(const std::exception&){}
 
         HeartbeatLog heartbeat_log;

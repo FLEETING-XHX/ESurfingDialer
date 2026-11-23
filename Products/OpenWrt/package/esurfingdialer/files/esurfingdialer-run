@@ -1,0 +1,12 @@
+#!/bin/sh
+# Executed as the service user, never as a root pre-start hook.
+# Store ELF profile bytes compressed so SDK stripping/dependency scans cannot
+# mistake non-executed ARM data for an x86_64 shared library.
+set -eu
+umask 077
+temporary=$(mktemp /tmp/esurfingdialer/run/profile.XXXXXX)
+trap 'rm -f "$temporary"' EXIT HUP INT TERM
+zcat /usr/share/esurfingdialer/profiles/android32-2082-loader.so.gz > "$temporary"
+mv -f "$temporary" /tmp/esurfingdialer/run/android32-2082-loader.so
+trap - EXIT HUP INT TERM
+exec /usr/sbin/esurfing-native "$@"

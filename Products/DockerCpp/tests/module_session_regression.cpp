@@ -63,6 +63,11 @@ Identity identity(){return {client,"02:00:00:00:00:01",clock_value};}
 }
 int main(int argc,char** argv){try{
     if(argc==1){std::cout<<"Private native corpus required; skipped\n";return 77;}
+    if(argc==3&&std::string_view(argv[1])=="--emit-normalized"){
+        std::ofstream f(argv[2]);f<<"case\tkind\tinput_utf8_hex\tnormalized_hex\n";
+        for(auto&[name,c]:fixtures())f<<name<<'\t'<<c.kind<<'\t'<<hex(c.input)<<'\t'<<hex(c.kind=="request"?normalize_native_request_xml(c.input,clock_value):c.input)<<'\n';
+        check(bool(f),"FIXTURE_WRITE_FAILED");return 0;
+    }
     if(argc==3&&std::string_view(argv[1])=="--emit"){
         std::ofstream f(argv[2]);f<<"case\tkind\tinput_utf8_hex\n";
         for(auto&[name,c]:fixtures())f<<name<<'\t'<<c.kind<<'\t'<<hex(c.input)<<'\n';
@@ -85,7 +90,7 @@ int main(int argc,char** argv){try{
         unsigned snapshots=0;session.on_bootstrap([&](auto bytes){++snapshots;check(std::string(reinterpret_cast<const char*>(bytes.data()),bytes.size())==module,"BOOTSTRAP_OBSERVER_EXACT_BYTES");});
         session.initialize();session.login("synthetic-user","synthetic-password");check(session.keep()==Seconds(240),"FIRST_KEEP_NATIVE_RESPONSE");check(session.keep()==Seconds(240),"CONTINUOUS_KEEP_NATIVE_RESPONSE");session.terminate();check(server.calls==6&&ticks==5&&snapshots==1,"NEW_SESSION_REFRESHES_MODULE_ONE_TIME_PER_REQUEST");
     }
-    std::string padding=cipher->encrypt("12345678");padding[2]=padding[2]=='0'?'1':'0';
+    std::string padding=cipher->encrypt("12345678");padding.back()=padding.back()=='0'?'1':'0';
     rejects([&]{cipher->decrypt(padding);},"CIPHERTEXT_PADDING_INVALID");
     rejects([&]{cipher->decrypt("ZZ000000000000000000000000000000");},"CIPHERTEXT_HEX_INVALID");
     rejects([&]{cipher->decrypt("00");},"CIPHERTEXT_SIZE_INVALID");

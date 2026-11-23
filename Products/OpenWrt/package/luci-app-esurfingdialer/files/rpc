@@ -1,0 +1,171 @@
+#!/bin/sh
+export LC_ALL=C
+. /usr/share/libubox/jshn.sh
+. /lib/functions.sh
+. /usr/libexec/esurfing-credentials.sh
+
+reply() { json_init; json_add_boolean ok "$1"; json_add_string code "$2"; json_dump; }
+fail() { reply 0 "$1"; exit 0; }
+valid_id() { case "$1" in a*[!a-z0-9]*|[!a]*|*[!a-z0-9]*|'') return 1;; esac; [ "${#1}" -le 40 ]; }
+token() { printf a; hexdump -n 12 -e '12/1 "%02x"' /dev/urandom; }
+clean_text() {
+	case "$1" in *'
+'*) return 1;; esac
+	! printf '%s' "$1" | LC_ALL=C grep -q '[[:cntrl:]]'
+}
+cfg() { uci -q -t "$work" "$@"; }
+available() {
+	if [ "$1" = legacy ]; then
+		[ -n "$(uci -q get esurfingdialer.main.username)" ] && password_is_set /etc/esurfingdialer/password
+	else
+		valid_id "$1" && [ -n "$(uci -q get "esurfingdialer.$1.username")" ] && [ "$(uci -q get "esurfingdialer.$1")" = account ] && password_is_set "/etc/esurfingdialer/accounts/$1"
+	fi
+}
+apply_service() {
+	# procd updates the same instance: old process exits before its replacement.
+	/etc/init.d/esurfingdialer reload >/dev/null 2>&1 || fail APPLY_FAILED
+	cfg set esurfingdialer.main.pending_apply=0 && cfg commit esurfingdialer || fail IO_FAILED
+}
+account_status() {
+	local id="$1" label username
+	config_get label "$id" label
+	config_get username "$id" username
+	json_add_object ""
+	json_add_string id "$id"; json_add_string label "$label"; json_add_string username "$username"
+	if password_is_set "/etc/esurfingdialer/accounts/$id"; then json_add_boolean has_password 1; else json_add_boolean has_password 0; fi
+	json_close_object
+}
+status() {
+	local active enabled daily begin end pending service health running=0 fresh=0 phase=stopped authenticated=0 last=0 now pid health_pid
+	config_load esurfingdialer
+	config_get active main active_account
+	config_get_bool enabled main enabled 0; config_get_bool daily main daily_restart_enabled 1
+	config_get_bool pending main pending_apply 0
+	config_get begin main restart_start_hour 4; config_get end main restart_end_hour 6
+	service=$(ubus call service list '{"name":"esurfingdialer"}' 2>/dev/null)
+	[ "$(jsonfilter -s "$service" -e '@.esurfingdialer.instances.*.running' 2>/dev/null)" = true ] && running=1
+	pid=$(jsonfilter -s "$service" -e '@.esurfingdialer.instances.*.pid' 2>/dev/null)
+	if [ -r /tmp/esurfingdialer/run/health.json ]; then
+		health=$(cat /tmp/esurfingdialer/run/health.json)
+		last=$(jsonfilter -s "$health" -e '@.lastUpdatedAt' 2>/dev/null)
+		case "$last" in ''|*[!0-9]*) last=0;; esac
+		now=$(date +%s)
+		health_pid=$(jsonfilter -s "$health" -e '@.processId' 2>/dev/null)
+		if [ "$enabled" = 1 ] && [ "$running" = 1 ] && [ -n "$pid" ] && [ "$pid" = "$health_pid" ] && [ "$(jsonfilter -s "$health" -e '@.processAlive')" = true ] && [ "$last" -le "$now" ] && [ "$((now-last))" -le 20 ]; then
+			fresh=1; phase=$(jsonfilter -s "$health" -e '@.phase')
+			[ "$(jsonfilter -s "$health" -e '@.authenticated')" = true ] && authenticated=1
+		fi
+	fi
+	json_init; json_add_boolean ok 1; json_add_boolean running "$running"
+	json_add_boolean health_fresh "$fresh"; json_add_boolean authenticated "$authenticated"; json_add_string phase "$phase"
+	json_add_boolean enabled "$enabled"; json_add_boolean daily_restart_enabled "$daily"
+	json_add_boolean pending_apply "$pending"
+	json_add_string active_account "${active:-legacy}"
+	json_add_string start_hour "$begin"; json_add_string end_hour "$end"
+	json_add_array accounts
+	if [ -n "$(uci -q get esurfingdialer.main.username)" ]; then
+		json_add_object ""; json_add_string id legacy; json_add_string label '原有命令行账号'
+		json_add_string username "$(uci -q get esurfingdialer.main.username)"
+		if password_is_set /etc/esurfingdialer/password; then json_add_boolean has_password 1; else json_add_boolean has_password 0; fi
+		json_close_object
+	fi
+	config_foreach account_status account
+	json_close_array; json_dump
+}
+
+case "$1" in
+list)
+	printf '%s\n' '{"get_status":{},"get_logs":{},"save_account":{"id":"","label":"","username":"","password":""},"delete_account":{"id":""},"configure":{"active_account":"","enabled":true,"daily_restart_enabled":true,"start_hour":0,"end_hour":0,"apply":true},"switch_account":{"id":""},"action":{"action":""}}'
+	exit 0;;
+call) ;;
+*) exit 1;;
+esac
+[ "$2" = get_status ] && { status; exit 0; }
+[ "$2" = get_logs ] && { exec /usr/libexec/esurfing-logread; }
+IFS= read -r input
+[ "${#input}" -le 16000 ] || fail REQUEST_TOO_LARGE
+umask 077
+mkdir -p /var/lock /etc/esurfingdialer/accounts
+chmod 700 /etc/esurfingdialer/accounts
+exec 9>/var/lock/esurfingdialer-ui.lock
+flock -n 9 || fail BUSY
+work=$(mktemp -d /var/lock/esurfingdialer-ui.XXXXXX) || fail IO_FAILED
+temporary=
+trap 'test -z "$temporary" || rm -f "$temporary"; rm -rf "$work"' EXIT HUP INT TERM
+printf '%s' "$input" > "$work/request" || fail IO_FAILED
+unset input
+# jshn's string parser puts JSON in argv; the file parser keeps secrets out of it.
+json_load_file "$work/request" 2>/dev/null || fail INVALID_JSON
+rm -f "$work/request"
+
+case "$2" in
+save_account)
+	json_get_var id id; json_get_var label label; json_get_var username username; json_get_var password password
+	secret_value=$password; unset password
+	json_cleanup
+	[ -n "$label" ] && [ "${#label}" -le 128 ] && clean_text "$label" || fail INVALID_LABEL
+	[ -n "$username" ] && [ "${#username}" -le 256 ] && clean_text "$username" || fail INVALID_USERNAME
+	[ "${#secret_value}" -le 4096 ] && clean_text "$secret_value" || fail INVALID_PASSWORD
+	if [ -z "$id" ]; then
+		[ "$(uci -q show esurfingdialer | grep -c '=account$')" -lt 20 ] || fail TOO_MANY_ACCOUNTS
+		id=$(token)
+	else
+		valid_id "$id" && [ "$(uci -q get "esurfingdialer.$id")" = account ] || fail INVALID_ACCOUNT
+	fi
+	secret="/etc/esurfingdialer/accounts/$id"
+	[ -n "$secret_value" ] || password_is_set "$secret" || fail PASSWORD_REQUIRED
+	if [ -n "$secret_value" ]; then
+		temporary=$(mktemp /etc/esurfingdialer/accounts/.secret.XXXXXX) || fail IO_FAILED
+		printf '%s\n' "$secret_value" > "$temporary" || fail IO_FAILED
+	fi
+	unset secret_value
+	cp -p /etc/config/esurfingdialer "$work/previous" || fail IO_FAILED
+	cfg set "esurfingdialer.$id=account" && cfg set "esurfingdialer.$id.label=$label" && cfg set "esurfingdialer.$id.username=$username" && cfg set "esurfingdialer.$id.revision=$(token)" && cfg commit esurfingdialer || fail IO_FAILED
+	if [ -n "$temporary" ]; then
+		if ! mv -f "$temporary" "$secret"; then cp -p "$work/previous" /etc/config/esurfingdialer; fail IO_FAILED; fi
+		temporary=
+	fi
+	if [ "$(uci -q get esurfingdialer.main.active_account)" = "$id" ]; then
+		cfg set esurfingdialer.main.pending_apply=1 && cfg commit esurfingdialer || fail IO_FAILED
+	fi
+	json_init; json_add_boolean ok 1; json_add_string id "$id"; json_dump;;
+delete_account)
+	json_get_var id id
+	json_cleanup
+	valid_id "$id" && [ "$(uci -q get "esurfingdialer.$id")" = account ] || fail INVALID_ACCOUNT
+	[ "$(uci -q get esurfingdialer.main.active_account)" != "$id" ] || fail ACTIVE_ACCOUNT
+	cfg delete "esurfingdialer.$id" && cfg commit esurfingdialer || fail IO_FAILED
+	rm -f "/etc/esurfingdialer/accounts/$id"
+	reply 1 SAVED;;
+configure)
+	json_get_var active active_account; json_get_var enabled enabled; json_get_var daily daily_restart_enabled
+	json_get_var begin start_hour; json_get_var end end_hour
+	json_get_var apply_now apply 1
+	json_cleanup
+	case "$enabled:$daily" in 0:0|0:1|1:0|1:1) ;; *) fail INVALID_SETTING;; esac
+	case "$apply_now" in 0|1) ;; *) fail INVALID_SETTING;; esac
+	case "$begin:$end" in *[!0-9:]*|:*|*:) fail INVALID_WINDOW;; esac
+	[ "$begin" -le 23 ] && [ "$end" -le 24 ] && [ "$begin" -lt "$end" ] || fail INVALID_WINDOW
+	if [ -n "$active" ]; then available "$active" || fail INVALID_ACCOUNT; else [ "$enabled" = 0 ] || fail ACCOUNT_REQUIRED; fi
+	cfg set "esurfingdialer.main.active_account=$active" && cfg set "esurfingdialer.main.enabled=$enabled" && cfg set "esurfingdialer.main.daily_restart_enabled=$daily" && cfg set "esurfingdialer.main.restart_start_hour=$begin" && cfg set "esurfingdialer.main.restart_end_hour=$end" && cfg set esurfingdialer.main.pending_apply=1 && cfg commit esurfingdialer || fail IO_FAILED
+	if [ "$apply_now" = 1 ]; then apply_service; reply 1 APPLIED; else reply 1 SAVED; fi;;
+switch_account)
+	json_get_var id id
+	json_cleanup
+	available "$id" || fail INVALID_ACCOUNT
+	cfg set "esurfingdialer.main.active_account=$id" && cfg set esurfingdialer.main.enabled=1 && cfg set esurfingdialer.main.pending_apply=1 && cfg commit esurfingdialer || fail IO_FAILED
+	apply_service; reply 1 APPLIED;;
+action)
+	json_get_var action action
+	json_cleanup
+	case "$action" in
+	start|reconnect)
+		active=$(uci -q get esurfingdialer.main.active_account); available "${active:-legacy}" || fail ACCOUNT_REQUIRED
+		cfg set esurfingdialer.main.enabled=1 && cfg set "esurfingdialer.main.service_revision=$(token)" || fail IO_FAILED;;
+	stop) cfg set esurfingdialer.main.enabled=0 || fail IO_FAILED;;
+	*) fail INVALID_ACTION;;
+	esac
+	cfg set esurfingdialer.main.pending_apply=1 && cfg commit esurfingdialer || fail IO_FAILED
+	apply_service; reply 1 APPLIED;;
+*) fail UNKNOWN_METHOD;;
+esac

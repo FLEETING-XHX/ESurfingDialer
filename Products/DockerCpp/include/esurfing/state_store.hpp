@@ -6,10 +6,11 @@
 namespace esurfing {
 class StateStore {
     std::filesystem::path directory_;
+    std::filesystem::path health_directory_;
     std::intptr_t handle_ = -1;
     std::string instance_;
 public:
-    explicit StateStore(std::filesystem::path directory);
+    explicit StateStore(std::filesystem::path directory, std::filesystem::path health_directory = {});
     ~StateStore();
     StateStore(const StateStore&) = delete;
     StateStore& operator=(const StateStore&) = delete;

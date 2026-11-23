@@ -23,6 +23,14 @@ SECTIONS = {
 }
 MAX_INPUT = 1024 * 1024
 PROFILES = (
+    dict(name='android32-2082-double-aes128-masked-image-v1', sections={
+        '.text': (0x1d1c, 28240, 'f2744f5ef3d94153c3bcd9f6fd5482f411c1e5572474ed45c44283bc6cc00a78'),
+        '.rodata': (0x8e6c, 686, 'b0a25256ae24882f076c66547bf2e25395bf1212879b948873f1f40585e5d6d7'),
+        '.plt': (0x18dc, 1088, 'b302e12e9c961b1cbff283ed06cb83a5934ce0ea927dbc44f1562800a64a1e6c'),
+    }, masked_sha='dfd15e928c11f6deca3a9d0656e2208eb3eb89a6354fb93963cdacd0c0947cdb',
+         references=(0x3bbc, 0x3bde, 0x3ccc, 0x3cfc), key_bytes=32, iv_bytes=16,
+         algorithm='two-layer AES-128 CBC with per-layer IV prefix', block_bytes=16,
+         padding='NUL then zero pad'),
     dict(name=PROFILE, sections=SECTIONS, masked_sha=MASKED_IMAGE_SHA,
          references=(0x31e4, 0x3206, 0x32f0, 0x3324), key_bytes=48, iv_bytes=8,
          algorithm='three-layer modified-TEA CBC', block_bytes=8,

@@ -14,13 +14,15 @@ public:
     const char* code() const noexcept { return what(); }
 };
 
-enum class ModuleCipher { triple_modified_tea_cbc, sm4_cbc };
+enum class ModuleCipher { triple_modified_tea_cbc, sm4_cbc, double_aes128_cbc };
 struct ModuleMaterial {
     ModuleCipher cipher=ModuleCipher::triple_modified_tea_cbc;
     std::string algorithm_id;
     std::array<std::uint8_t, 48> key{};
     std::array<std::uint8_t, 8> iv{};
     std::array<std::uint8_t, 16> sm4_key{},sm4_iv{};
+    std::array<std::uint8_t, 32> aes_keys{};
+    std::array<std::uint8_t, 16> aes_iv{};
 };
 struct ModuleSummary {
     std::size_t bytes=0;
