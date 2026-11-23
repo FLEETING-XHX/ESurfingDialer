@@ -29,6 +29,7 @@ void set_word(std::vector<std::uint8_t>& bytes, std::size_t position, std::uint3
     for (unsigned i = 0; i < 4; ++i) bytes[position + i] = std::uint8_t(word >> (i * 8));
 }
 std::vector<std::uint8_t> parameters(const esurfing::ModuleMaterial& material){
+    if(material.cipher==esurfing::ModuleCipher::double_aes128_cbc){std::vector<std::uint8_t> result(material.aes_keys.begin(),material.aes_keys.end());result.insert(result.end(),material.aes_iv.begin(),material.aes_iv.end());return result;}
     if(material.cipher==esurfing::ModuleCipher::sm4_cbc){std::vector<std::uint8_t> result(material.sm4_key.begin(),material.sm4_key.end());result.insert(result.end(),material.sm4_iv.begin(),material.sm4_iv.end());return result;}
     std::vector<std::uint8_t> result(material.key.begin(),material.key.end());result.insert(result.end(),material.iv.begin(),material.iv.end());return result;
 }

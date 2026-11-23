@@ -12,7 +12,8 @@
 #endif
 
 namespace esurfing {
-StateStore::StateStore(std::filesystem::path directory): directory_(std::move(directory)) {
+StateStore::StateStore(std::filesystem::path directory, std::filesystem::path health_directory): directory_(std::move(directory)), health_directory_(health_directory.empty()?directory_:std::move(health_directory)) {
+    std::filesystem::create_directories(health_directory_);
     std::filesystem::create_directories(directory_);
     auto lock = directory_ / "native-owner.lock";
 #ifdef _WIN32
@@ -50,8 +51,8 @@ StateStore::~StateStore() {
 }
 void StateStore::write(const Snapshot& s, bool alive, std::int64_t epoch,long long report_interval,const RestartSnapshot* plan) {
     if(epoch <= 0||report_interval<1||report_interval>300) throw std::invalid_argument("INVALID_HEALTH_POLICY");
-    auto temporary = directory_ / ("health.json." + instance_ + ".tmp");
-    auto target = directory_ / "health.json";
+    auto temporary = health_directory_ / ("health.json." + instance_ + ".tmp");
+    auto target = health_directory_ / "health.json";
     try {
         std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
         file.exceptions(std::ios::badbit | std::ios::failbit);

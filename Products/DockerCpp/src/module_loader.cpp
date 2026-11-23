@@ -240,7 +240,12 @@ ModuleMaterial inspect(Bytes elf_bytes, std::string algorithm_id) {
     Elf32 elf(elf_bytes);
     const auto& text=elf.section(".text");
     const bool sm4=text.address==0x1c40&&text.size==24896;
-    if(sm4){
+    const bool aes=text.address==0x1d1c&&text.size==28240;
+    if(aes){
+        elf.verify_section(".text",0x1d1c,28240,"f2744f5ef3d94153c3bcd9f6fd5482f411c1e5572474ed45c44283bc6cc00a78");
+        elf.verify_section(".rodata",0x8e6c,686,"b0a25256ae24882f076c66547bf2e25395bf1212879b948873f1f40585e5d6d7");
+        elf.verify_section(".plt",0x18dc,1088,"b302e12e9c961b1cbff283ed06cb83a5934ce0ea927dbc44f1562800a64a1e6c");
+    }else if(sm4){
         elf.verify_section(".text",0x1c40,24896,"b1a8487cc9cb110e467ac00fe2c58b368dae385fdf31060b3e00e2f7f8912080");
         elf.verify_section(".rodata",0x8018,1110,"ab5c56e00c818c27c3717a76da4612918a1f26896ad56867500504e63e00090d");
         elf.verify_section(".plt",0x1830,1040,"1340462ea50148d2d7d17a41a2ec680222987543bc4c5099cdbfaeadd8afdcdc");
@@ -252,21 +257,25 @@ ModuleMaterial inspect(Bytes elf_bytes, std::string algorithm_id) {
     elf.verify_section(".plt", 0x18dc, 1088,
         "ad7487816e4a7c256ca888ff1a8cc8e0124aafdec958e9d013e187fb4f0adf91");
     }
-    auto pool_address = elf.pc_relative(sm4?0x38c4:0x31e4);
-    const auto references=sm4?std::array<std::uint32_t,3>{0x38e6,0x39d0,0x3a04}:std::array<std::uint32_t,3>{0x3206,0x32f0,0x3324};
+    auto pool_address = elf.pc_relative(aes?0x3bbc:sm4?0x38c4:0x31e4);
+    const auto references=aes?std::array<std::uint32_t,3>{0x3bde,0x3ccc,0x3cfc}:sm4?std::array<std::uint32_t,3>{0x38e6,0x39d0,0x3a04}:std::array<std::uint32_t,3>{0x3206,0x32f0,0x3324};
     for (auto instruction : references)
         require(elf.pc_relative(instruction) == pool_address, "POOL_REFERENCES_DISAGREE");
     auto pool = elf.at(pool_address, 256, true);
     std::size_t skip = pool[0xfe], key_size = pool[0xfb], iv_size = pool[0xf9];
-    require(key_size==(sm4?16u:48u)&&iv_size==(sm4?16u:8u), "PARAMETER_LAYOUT_UNKNOWN");
+    require(key_size==(aes?32u:sm4?16u:48u)&&iv_size==((aes||sm4)?16u:8u), "PARAMETER_LAYOUT_UNKNOWN");
     require(skip + key_size + iv_size + 7 <= pool.size(), "PARAMETER_RANGE_REJECTED");
     auto offset = elf.file_offset(pool_address + std::uint32_t(skip), key_size + iv_size);
     std::vector<std::uint8_t> masked(elf_bytes.begin(), elf_bytes.end());
     std::fill_n(masked.begin() + offset, key_size + iv_size, std::uint8_t(0));
-    require(sha256(masked) == (sm4?sm4_masked_sha:masked_sha), "MODULE_IMAGE_PROFILE_UNKNOWN");
+    require(sha256(masked) == (aes?"dfd15e928c11f6deca3a9d0656e2208eb3eb89a6354fb93963cdacd0c0947cdb":sm4?sm4_masked_sha:masked_sha), "MODULE_IMAGE_PROFILE_UNKNOWN");
     ModuleMaterial material;
     material.algorithm_id = std::move(algorithm_id);
-    if(sm4){
+    if(aes){
+        material.cipher=ModuleCipher::double_aes128_cbc;
+        std::copy_n(pool.begin()+skip,32,material.aes_keys.begin());
+        std::copy_n(pool.begin()+skip+key_size,16,material.aes_iv.begin());
+    }else if(sm4){
         material.cipher=ModuleCipher::sm4_cbc;
         std::copy_n(pool.begin()+skip,16,material.sm4_key.begin());
         std::copy_n(pool.begin()+skip+key_size,16,material.sm4_iv.begin());

@@ -18,6 +18,8 @@ public:
            const std::array<std::uint8_t,8>& iv);
     Cipher(std::string_view algorithm_id, const std::array<std::uint8_t,16>& key,
            const std::array<std::uint8_t,16>& iv);
+    Cipher(std::string_view algorithm_id, const std::array<std::uint8_t,32>& keys,
+           const std::array<std::uint8_t,16>& iv);
     ~Cipher();
     Cipher(Cipher&&) noexcept;
     Cipher& operator=(Cipher&&) noexcept;

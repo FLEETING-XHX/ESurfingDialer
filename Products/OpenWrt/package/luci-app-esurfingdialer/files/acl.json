@@ -1,0 +1,7 @@
+{
+  "luci-app-esurfingdialer": {
+    "description": "Manage ESurfingDialer accounts and service",
+    "read": { "ubus": { "esurfingdialer": [ "get_status", "get_logs" ] } },
+    "write": { "ubus": { "esurfingdialer": [ "save_account", "delete_account", "configure", "switch_account", "action" ] } }
+  }
+}
