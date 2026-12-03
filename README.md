@@ -25,7 +25,13 @@
 
 **注意：** arm64 / armv7 已通过模拟环境测试，暂未完成真机长期运行验证。
 
-### Windows 客户端（v2.4）
+### OpenWrt 原生软件包（v3.0.0）
+
+无需 Docker。OpenWrt **24.10** 使用 IPK，**25.12** 使用 APK。按固件版本和设备架构下载核心包；需要网页管理界面时，再安装同格式的 LuCI 包。
+
+[**下载 OpenWrt 原生软件包**](https://github.com/FLEETING-XHX/ESurfingDialer/releases/tag/v3.0.0#openwrt-原生安装包)
+
+### Windows 客户端（v2.4 稳定版）
 
 适用于 Windows x64，提供图形化操作界面，内置所需运行环境。
 
@@ -33,15 +39,20 @@
 
 [查看 Windows 使用说明](Docs/Windows/WINDOWS-USER-GUIDE.md)
 
-Windows v3.0.0 正在开发中，完成后将添加到统一发布页面。
+### Windows C++ 客户端（0.1.1 测试版）
+
+适用于 Windows x64，使用 2082 认证通道。真实校园网登录和长期运行仍待验证，日常使用建议选 v2.4 稳定版。
+
+[**下载 Windows C++ 0.1.1 测试版**](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/ESurfingDialer-WindowsCpp-0.1.1-2082-test-x64-Setup.exe)
 
 ## 版本状态
 
 | 产品 | 当前版本 | 状态 |
 | --- | --- | --- |
 | Docker C++ | v3.0.0 | 已发布 |
-| Windows 客户端 | v2.4 | 已发布，v3.0.0 开发中 |
-| OpenWrt 原生软件包 | v3.0.0 | 开发中 |
+| OpenWrt 原生软件包 | v3.0.0 | 已发布 |
+| Windows 客户端 | v2.4 | 稳定版已发布 |
+| Windows C++ 客户端 | 0.1.1 | 测试版已发布 |
 
 历史版本可在 [Releases](https://github.com/FLEETING-XHX/ESurfingDialer/releases) 中下载。
 
