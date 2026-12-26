@@ -146,7 +146,8 @@ int main(){
             log.interface_state("[INTERFACE_STATE] 接口=tunl0 类型=未确认 状态=关闭");
             check(log.finish(),"async drain");
             std::string stored;for(auto& p:fs::directory_iterator(root/"async"))if(p.path().extension()==".log")stored+=read(p.path());
-            check(captured.find("登录认证成功")!=captured.npos&&captured.find("心跳正常")!=captured.npos,"operator console keeps useful success messages");
+            check(captured.find("登录认证成功")!=captured.npos&&captured.find("心跳通过（3次），下次心跳：20s后")!=captured.npos,"operator console reports heartbeat success and interval");
+            check(captured.find("心跳已恢复，下次心跳：5s后")!=captured.npos,"operator console reports the interval after heartbeat recovery");
             check(captured.find("HTTP_TIMEOUT")!=captured.npos&&captured.find("请求超时")!=captured.npos,"console retains concise reason and error code");
             check(captured.find("requestElapsedMs")==captured.npos&&captured.find("请求编号")==captured.npos&&captured.find("tunl0")==captured.npos&&captured.find(std::string(64,'a'))==captured.npos,"console hides inventory and machine detail");
             check(stored.find("请求编号=42")!=stored.npos&&stored.find("tunl0")!=stored.npos&&stored.find(std::string(64,'a'))!=stored.npos,"file log retains machine evidence");

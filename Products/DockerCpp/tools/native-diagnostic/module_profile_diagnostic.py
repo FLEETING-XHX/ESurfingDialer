@@ -23,6 +23,14 @@ SECTIONS = {
 }
 MAX_INPUT = 1024 * 1024
 PROFILES = (
+    dict(name='android32-2082-double-aes128-masked-image-v1', sections={
+        '.text': (0x1d1c, 28240, 'f2744f5ef3d94153c3bcd9f6fd5482f411c1e5572474ed45c44283bc6cc00a78'),
+        '.rodata': (0x8e6c, 686, 'b0a25256ae24882f076c66547bf2e25395bf1212879b948873f1f40585e5d6d7'),
+        '.plt': (0x18dc, 1088, 'b302e12e9c961b1cbff283ed06cb83a5934ce0ea927dbc44f1562800a64a1e6c'),
+    }, masked_sha='dfd15e928c11f6deca3a9d0656e2208eb3eb89a6354fb93963cdacd0c0947cdb',
+         references=(0x3bbc, 0x3bde, 0x3ccc, 0x3cfc), key_bytes=32, iv_bytes=16,
+         algorithm='two-layer AES-128 CBC with per-layer IV prefix', block_bytes=16,
+         padding='NUL then zero pad'),
     dict(name=PROFILE, sections=SECTIONS, masked_sha=MASKED_IMAGE_SHA,
          references=(0x31e4, 0x3206, 0x32f0, 0x3324), key_bytes=48, iv_bytes=8,
          algorithm='three-layer modified-TEA CBC', block_bytes=8,
@@ -35,6 +43,13 @@ PROFILES = (
          references=(0x38c4, 0x38e6, 0x39d0, 0x3a04), key_bytes=16, iv_bytes=16,
          algorithm='SM4 CBC', block_bytes=16,
          padding='NUL then PKCS7'),
+    dict(name='android32-2082-zuc-masked-image-v1', sections={
+        '.text': (0x1d18, 24780, '96b72f4685296339ca72b7b133cdd873fd68abd6c0a34cd66758db01df804aa5'),
+        '.rodata': (0x80ac, 1262, '10ed3a87eb89347719836dec69e7a9720239aa21f1aaedacaff7c8cc9bbf1624'),
+        '.plt': (0x18d8, 1088, '6cb6bf3e273aa0f299c840e6da32881d2f7a53a9a5ae15f06e4039220ac1f372'),
+    }, masked_sha='90304632751ab7199c181413fc1a8046a457e258e3ed1566e88c82d78f10979e',
+         references=(0x2d60, 0x2d82, 0x2e6c, 0x2ea0), key_bytes=16, iv_bytes=16,
+         algorithm='ZUC-128', block_bytes=4, padding='NUL then zero pad'),
 )
 MAX_UNPACKED = 1024 * 1024
 MAX_DICT = 16 * 1024 * 1024

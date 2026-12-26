@@ -124,11 +124,11 @@ def main():
     assert args.compose_identity_suffix is None or re.fullmatch(r'-[a-z0-9-]+', args.compose_identity_suffix), 'Compose身份后缀格式无效'
     assert re.fullmatch(r'[a-z0-9-]+', args.package_suffix) and re.fullmatch(r'[a-z0-9-]+', args.lifecycle_prefix), '输出后缀格式无效'
     assert len(set(args.architectures)) == len(args.architectures), '架构重复'
-    assert f'VERSION {version} ' in (source / 'CMakeLists.txt').read_text(), '源码版本不匹配'
+    assert f'set(ESURFING_PRODUCT_VERSION "{version}" CACHE STRING ' in (source / 'CMakeLists.txt').read_text(), '源码版本不匹配'
     image_version = version + args.image_suffix
     compose_version = version + (args.compose_identity_suffix if args.compose_identity_suffix is not None else args.image_suffix)
     build = repository / 'artifacts/build/DockerCpp' / ('v' + image_version)
-    name = 'ESurfingDialer-DockerCpp-v' + version + '-' + args.package_suffix
+    name = 'ESurfingDialer-Docker-v' + version + '-' + args.package_suffix
     output = repository / 'artifacts/packages/DockerCpp'
     if args.channel == 'stable':
         output = repository / 'artifacts/releases/OpenWrt-Docker/Cpp' / ('v' + version) / architecture_group
@@ -257,7 +257,7 @@ printf '取证目录：%s\\n原始.bin只交付到开发机本地Log目录，不
                 native_equivalence=False, offline_module_equivalence=bool(equivalence), equivalence_scope=equivalence['scope'] if equivalence else None,
                 physical_arm_tested=False, arm_emulated=any(i['architecture'] != 'amd64' for i in metadata), startup_mode='create-only',
                 images=metadata, source_sha256={p.relative_to(source).as_posix():digest(p) for p in source.rglob('*') if p.is_file() and not any(part.startswith('build') for part in p.relative_to(source).parts) and (p.name == '.env.example' or not p.name.startswith('.env'))})
-    info.update(channel=args.channel, experimental_opt_in_required=args.channel=='experimental', production_ready=args.channel=='stable', user_reported_amd64_field_acceptance=args.channel=='stable', physical_arm_tested=False)
+    info.update(channel=args.channel, experimental_opt_in_required=args.channel=='experimental', production_ready=args.channel=='stable', user_reported_amd64_field_acceptance=False, physical_arm_tested=False)
     write('BUILDINFO.json', json.dumps(info, ensure_ascii=False, indent=2))
     if equivalence:
         write('OFFLINE-VALIDATION.json', json.dumps(equivalence, ensure_ascii=False, indent=2))

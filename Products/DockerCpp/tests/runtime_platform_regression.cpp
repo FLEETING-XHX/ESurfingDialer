@@ -114,7 +114,9 @@ int main(){try{
         }
         require(protocols==2&&(version->features&CURL_VERSION_SSL)&&(version->features&CURL_VERSION_ASYNCHDNS),"CURL_LEAN_FEATURES");
     }
-    for(auto entry:{std::pair{"UTC",0},std::pair{"Asia/Shanghai",8},std::pair{"America/New_York",19}}){
+    // OpenWrt service uses UCI's POSIX TZ string without requiring zoneinfo data.
+    const bool posix_tz=std::getenv("OPENWRT_TEST_POSIX_TZ");
+    for(auto entry:{std::pair{"UTC",0},std::pair{posix_tz?"CST-8":"Asia/Shanghai",8},std::pair{posix_tz?"EST5":"America/New_York",19}}){
         setenv("TZ",entry.first,1);tzset();std::tm result{};require(localtime_r(&epoch,&result)&&result.tm_hour==entry.second,"TIMEZONE_DATA");
     }
     auto trust=SSL_CTX_new(TLS_client_method());require(trust,"TRUST_CONTEXT");

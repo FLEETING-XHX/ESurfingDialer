@@ -14,13 +14,16 @@ public:
     const char* code() const noexcept { return what(); }
 };
 
-enum class ModuleCipher { triple_modified_tea_cbc, sm4_cbc };
+enum class ModuleCipher { triple_modified_tea_cbc, sm4_cbc, double_aes128_cbc, zuc };
 struct ModuleMaterial {
     ModuleCipher cipher=ModuleCipher::triple_modified_tea_cbc;
     std::string algorithm_id;
     std::array<std::uint8_t, 48> key{};
     std::array<std::uint8_t, 8> iv{};
     std::array<std::uint8_t, 16> sm4_key{},sm4_iv{};
+    std::array<std::uint8_t, 16> zuc_key{}, zuc_iv{};
+    std::array<std::uint8_t, 32> aes_keys{};
+    std::array<std::uint8_t, 16> aes_iv{};
 };
 struct ModuleSummary {
     std::size_t bytes=0;
@@ -32,7 +35,7 @@ ModuleSummary summarize_module(std::span<const std::uint8_t> module);
 void capture_bootstrap(const std::filesystem::path& directory, unsigned slot,
                        std::span<const std::uint8_t> module, const ModuleSummary& summary);
 
-// 只解码受控001/type0或type3容器，不执行ARM；内层TEA/SM4按完整实现指纹识别。
+// 解码受控的 001/type0 或 type3 容器，按完整实现指纹识别内层算法。
 ModuleMaterial decode_module(std::span<const std::uint8_t> module,
                              std::span<const std::uint8_t> native_library);
 // 仅读取调用者明确提供的本地普通文件；验证完整摘要后返回，不搜索/下载原生库。

@@ -50,7 +50,7 @@ RUN chmod 755 /app/healthcheck.sh && chmod 444 /app/module-profiles/android32-20
 USER 10001:10001
 ARG NATIVE_RELEASE_CHANNEL
 LABEL org.esurfing.implementation="cpp"
-LABEL org.opencontainers.image.version="3.0.0" org.esurfing.release.channel="$NATIVE_RELEASE_CHANNEL"
+LABEL org.opencontainers.image.version="3.0.1" org.esurfing.release.channel="$NATIVE_RELEASE_CHANNEL"
 ENV STATE_DIR=/data TZ=Asia/Shanghai NATIVE_MODULE_LIBRARY=/app/module-profiles/android32-2082-loader.so
 VOLUME ["/data"]
 STOPSIGNAL SIGTERM
@@ -69,7 +69,7 @@ ARG NATIVE_RELEASE_CHANNEL
 COPY --from=runtime-files /runtime-root/ /
 USER 10001:10001
 LABEL org.esurfing.implementation="cpp"
-LABEL org.opencontainers.image.version="3.0.0" org.esurfing.release.channel="$NATIVE_RELEASE_CHANNEL"
+LABEL org.opencontainers.image.version="3.0.1" org.esurfing.release.channel="$NATIVE_RELEASE_CHANNEL"
 LABEL org.esurfing.runtime="minimal-glibc"
 ENV STATE_DIR=/data TZ=Asia/Shanghai NATIVE_MODULE_LIBRARY=/app/module-profiles/android32-2082-loader.so
 VOLUME ["/data"]
@@ -91,7 +91,7 @@ ARG NATIVE_RELEASE_CHANNEL
 COPY --from=runtime-lean-files /runtime-root/ /
 USER 10001:10001
 LABEL org.esurfing.implementation="cpp"
-LABEL org.opencontainers.image.version="3.0.0" org.esurfing.release.channel="$NATIVE_RELEASE_CHANNEL"
+LABEL org.opencontainers.image.version="3.0.1" org.esurfing.release.channel="$NATIVE_RELEASE_CHANNEL"
 LABEL org.esurfing.runtime="minimal-glibc" org.esurfing.runtime.profile="lean-dependencies"
 ENV STATE_DIR=/data TZ=Asia/Shanghai NATIVE_MODULE_LIBRARY=/app/module-profiles/android32-2082-loader.so LD_LIBRARY_PATH=/opt/native-deps/lib
 VOLUME ["/data"]

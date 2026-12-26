@@ -64,8 +64,8 @@ std::string field(const std::string& text,const std::string& key){
 std::string console_log(const std::string& text){
     auto is=[&](const char* code){return text==code||text.starts_with(std::string(code)+" ");};
     if(is("LOGIN_CONFIRMED"))return "登录认证成功";
-    if(is("HEARTBEAT_OK"))return "心跳正常（成功"+field(text,"successes=")+"次），下次"+field(text,"nextRetry=")+"后";
-    if(is("HEARTBEAT_RECOVERED"))return "心跳已恢复（此前失败"+field(text,"failures=")+"次）";
+    if(is("HEARTBEAT_OK"))return "心跳通过（"+field(text,"successes=")+"次），下次心跳："+field(text,"nextRetry=")+"后";
+    if(is("HEARTBEAT_RECOVERED"))return "心跳已恢复，下次心跳："+field(text,"nextRetry=")+"后";
     if(is("SCHEDULED_RESTART_TRIGGERED"))return "每日维护重启，正在退出 [SCHEDULED_RESTART_TRIGGERED]";
     if(is("NATIVE_STOPPED"))return "认证核心已停止 [NATIVE_STOPPED]";
     if(is("STOP_REQUESTED"))return "收到停止请求，正在退出";
@@ -80,7 +80,7 @@ std::string console_log(const std::string& text){
         return "每日维护：东八区"+start+":00至"+end+":00内重启一次";
     }
     if(is("STATE paused"))return "认证重试已暂停，请检查配置和文件日志";
-    if(is("STATE external_online"))return "外网已连通（当前进程尚未认证）";
+    if(is("STATE external_online"))return "外网已通";
     if(is("NETWORK_STATE portal"))return "网络需要认证";
     if(is("OPERATION_FAILED")){
         auto stage=field(text,"stage="),code=field(text,"code=");
@@ -95,7 +95,7 @@ std::string console_log(const std::string& text){
         {"[WAN_INTERFACE_MISSING]","指定的WAN接口不存在，请检查配置"},
         {"[UPLINK_LINK_DOWN_SUSPECTED]","疑似出口链路断开，尚未确认WAN接口"},
         {"[UPLINK_REACHABILITY_UNCONFIRMED]","出口链路已连接，联网检测失败"},
-        {"[UPLINK_CAUSE_UNKNOWN]","联网检测失败，原因未确认"},
+        {"[UPLINK_CAUSE_UNKNOWN]","联网探测未通过"},
         {"[UPLINK_EVIDENCE_STALE]","联网检测失败，接口信息不足"},
         {"[UPSTREAM_NETWORK_SUSPECTED]","疑似上游网络或探测端点异常"},
         {"[PROBE_RESPONSE_ABNORMAL]","探测响应异常，暂不能确认外网状态"},
@@ -128,9 +128,9 @@ std::string chinese_log(std::string text){
         {"nextRetry=","下次心跳间隔="},{"attempt=","请求编号="},{"curl=","传输返回码="},{"http=","HTTP状态="},
         {"cause=unknown","根因=未确认"},{"code=","错误码="},{"domain=","故障类别="},{"reason=","说明="},
         {"bytes=","字节数="},{"encoding=","模块编码="},
-        {" external_online"," 外网已通（本进程尚未认证）"},{" waiting_network"," 等待网络"},{" authorizing"," 正在认证"},
+        {" external_online"," 外网已通"},{" waiting_network"," 等待网络"},{" authorizing"," 正在认证"},
         {" confirming"," 正在确认认证结果"},{" backoff"," 等待重试"},{" paused"," 已暂停认证重试"},{" stopped"," 已停止"},
-        {" online"," 已联网"},{" portal"," 需要认证"},{" unreachable"," 联网检测失败，外网可达性未确认"}};
+        {" online"," 已联网"},{" portal"," 需要认证"},{" unreachable"," 联网探测未通过"}};
     for(auto [from,to]:words){std::size_t at=0;while((at=text.find(from,at))!=text.npos){text.replace(at,std::char_traits<char>::length(from),to);at+=std::char_traits<char>::length(to);}}
     return text;
 }
