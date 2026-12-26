@@ -18,7 +18,7 @@ cache=$build_root/downloads
 sdk=$build_root/sdk-$version-$arch
 feeds=$build_root/feeds-$version
 logs=$repo/artifacts/build/OpenWrt/release/$version-$arch
-output=$repo/artifacts/packages/OpenWrt/release-v3.0.0/$version-$arch
+output=$repo/artifacts/packages/OpenWrt/release-v3.0.1/$version-$arch
 mkdir -p "$logs" "$feeds" "$build_root/dl"
 printf '%s  %s\n' "$digest" "$cache/$archive" | sha256sum -c > "$logs/sdk-checksum.txt"
 if [ ! -f "$sdk/.archive-sha256" ]; then
@@ -92,7 +92,7 @@ make -j"${JOBS:-3}" package/esurfingdialer/compile package/luci-app-esurfingdial
 case "$arch" in
     arm_*)
         # The shipped ELF is sstrip'ed. Confirm the CPU and VFP attributes before stripping.
-        binary=$(find build_dir -type f -path '*/esurfingdialer-3.0.0/esurfing-native' -print -quit)
+        binary=$(find build_dir -type f -path '*/esurfingdialer-3.0.1/esurfing-native' -print -quit)
         readelf -h -A "$binary" > "$logs/arm-attributes.txt"
         grep -F 'hard-float ABI' "$logs/arm-attributes.txt"
         grep -F 'Tag_CPU_arch: v7' "$logs/arm-attributes.txt"

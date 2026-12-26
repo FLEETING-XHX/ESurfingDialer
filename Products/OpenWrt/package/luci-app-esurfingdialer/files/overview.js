@@ -60,15 +60,28 @@ return view.extend({
 		function windowState() { begin.disabled = end.disabled = readonly || !daily.checked; }
 		daily.addEventListener('change', windowState); windowState();
 		function updateStatus(current) {
+			var phaseStatus = {
+				waiting_network: 'waiting_network',
+				external_online: 'external_online',
+				authorizing: 'authenticating',
+				confirming: 'confirming',
+				backoff: 'backoff',
+				paused: 'paused'
+			};
 			var state = !current.running ? (current.enabled ? 'fault' : 'stopped') :
-				!current.health_fresh ? 'authenticating' : current.phase === 'paused' ? 'paused' :
-				current.authenticated ? 'authenticated' : 'authenticating';
+				!current.health_fresh ? 'unknown' :
+				phaseStatus[current.phase] || (current.phase === 'online' && current.authenticated ? 'authenticated' : 'unknown');
 			setStatus(state);
 			pending.textContent = current.pending_apply ? '设置已保存，尚未应用。运行中的服务可能仍使用旧设置，请点击“运行与设置”页面底部的“保存并应用”。' : '';
 		}
 		function setStatus(state) {
 			var states = {
+				unknown: ['运行状态待确认', '#4b5563', '#f3f4f6'],
+				waiting_network: ['等待网络', '#854d0e', '#fef9c3'],
+				external_online: ['外网已通', '#166534', '#dcfce7'],
 				authenticating: ['认证中', '#854d0e', '#fef9c3'],
+				confirming: ['等待心跳确认', '#854d0e', '#fef9c3'],
+				backoff: ['等待重试', '#854d0e', '#fef9c3'],
 				authenticated: ['已认证', '#166534', '#dcfce7'],
 				paused: ['认证暂停', '#991b1b', '#fee2e2'],
 				fault: ['故障', '#991b1b', '#fee2e2'],
@@ -144,9 +157,7 @@ return view.extend({
 			var start = Number(begin.value), finish = Number(end.value);
 			if (start >= finish) { notice.textContent = errors.INVALID_WINDOW; begin.focus(); return; }
 			if (enabled.checked && !active.value) { notice.textContent = errors.ACCOUNT_REQUIRED; active.focus(); return; }
-			var save = function() { return configure(active.value, enabled.checked, daily.checked, start, finish, applyNow); };
-			if (applyNow && data.running && (dirty() || data.pending_apply)) return confirm('应用认证设置', '当前认证进程可能重新连接。设置只作用于 ESurfingDialer，不会重启路由器。', save);
-			return perform(save);
+			return perform(function() { return configure(active.value, enabled.checked, daily.checked, start, finish, applyNow); });
 		}
 		this._saveSettings = saveSettings;
 		var logText = E('pre', { id: 'es-logs', tabindex: '0', style: 'width:100%;max-width:100%;min-width:0;height:360px;max-height:60vh;box-sizing:border-box;padding:12px;font:13px/1.6 monospace;white-space:pre;overflow:auto;border:1px solid #d1d5db;border-radius:4px', 'aria-label': '认证日志' });

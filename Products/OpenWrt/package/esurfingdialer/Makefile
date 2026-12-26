@@ -1,8 +1,8 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=esurfingdialer
-PKG_VERSION:=3.0.0
-PKG_RELEASE:=9
+PKG_VERSION:=3.0.1
+PKG_RELEASE:=1
 PKG_BUILD_PARALLEL:=1
 PKG_BUILD_DEPENDS:=esurfing-libxml2 esurfing-libiconv
 # The Docker C++ source is the single authentication implementation.
@@ -32,7 +32,7 @@ endef
 
 TARGET_LDFLAGS += -Wl,-rpath-link,$(STAGING_DIR)/usr/lib/esurfingdialer/iconv/lib
 
-CMAKE_OPTIONS += -DNATIVE_NETWORK=ON -DNATIVE_RELEASE_CHANNEL=stable -DNATIVE_SANITIZERS=OFF \
+CMAKE_OPTIONS += -DESURFING_PRODUCT_VERSION=$(PKG_VERSION) -DNATIVE_NETWORK=ON -DNATIVE_RELEASE_CHANNEL=stable -DNATIVE_SANITIZERS=OFF \
 	-DLIBXML2_INCLUDE_DIR=$(STAGING_DIR)/usr/lib/esurfingdialer/xml2/include/libxml2 \
 	-DLIBXML2_LIBRARY=$(STAGING_DIR)/usr/lib/esurfingdialer/xml2/lib/libxml2.so \
 	-DCMAKE_SKIP_RPATH=FALSE -DCMAKE_BUILD_WITH_INSTALL_RPATH=TRUE \

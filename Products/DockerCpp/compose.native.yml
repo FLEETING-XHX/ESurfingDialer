@@ -2,8 +2,8 @@ name: esurfing-native-v300
 services:
   native:
     build: {context: ., args: {NATIVE_RELEASE_CHANNEL: stable}}
-    image: "${DIALER_IMAGE:-esurfing-dialer-native:v3.0.0-amd64}"
-    container_name: ESurfingDialerNative-v3.0.0
+    image: "${DIALER_IMAGE:-esurfing-dialer-native:v3.0.1-amd64}"
+    container_name: ESurfingDialerNative-v3.0.1
     network_mode: host
     # Formal channel: respect manual stops across Docker/router restarts.
     restart: unless-stopped

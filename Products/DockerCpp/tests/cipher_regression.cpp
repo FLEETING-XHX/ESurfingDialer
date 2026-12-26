@@ -28,6 +28,18 @@ int main() {
             }
         }
         std::string id = "07E824B2-9E5C-4D1B-BBB0-5E07C251E4AA";
+        auto zuc = Cipher::with_zuc(id, {}, {});
+        for (const auto& [plain, encoded] :
+             {std::pair{"ABC", "66FC9D74"}, std::pair{"ABCD", "66FC9D30018082DA"}}) {
+            if (zuc.encrypt(plain) != encoded || zuc.decrypt(encoded) != plain)
+                throw std::runtime_error("MODULE_ZUC_VECTOR_MISMATCH");
+            tests += 2;
+        }
+        ++tests;
+        if (zuc.decrypt("66fc9d30") != "ABCD")
+            throw std::runtime_error("MODULE_ZUC_UNTERMINATED_WORD");
+        reject([&]{zuc.decrypt("000000");});
+        reject([&]{zuc.decrypt("0000000Z");});
         std::vector<std::uint8_t> bytes={0,0,0,0,36}; bytes.insert(bytes.end(),id.begin(),id.end());
         ++tests; if(module_candidate(bytes)!=id) throw std::runtime_error("MODULE_CANDIDATE_MISMATCH");
         bytes.pop_back(); reject([&]{module_candidate(bytes);});

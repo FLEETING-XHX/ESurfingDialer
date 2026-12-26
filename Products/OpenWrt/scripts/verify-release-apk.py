@@ -33,8 +33,8 @@ core = next(release.glob("esurfingdialer-*.apk"))
 luci = next(release.glob("luci-app-esurfingdialer-*.apk"))
 core_info = verify_package(core, "esurfingdialer", architecture)
 luci_info = verify_package(luci, "luci-app-esurfingdialer", "noarch")
-assert "esurfingdialer>=3.0.0-r9" in luci_info["depends"], luci_info["depends"]
-assert core_info["version"] == "3.0.0-r9" and luci_info["version"] == "3.0.0-r8"
+assert "esurfingdialer>=3.0.1-r1" in luci_info["depends"], luci_info["depends"]
+assert core_info["version"] == "3.0.1-r1" and luci_info["version"] == "3.0.1-r1"
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     apk("extract", "--destination", str(root), str(core), str(luci))
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as temp:
     for package, original, installed in (
         ("esurfingdialer", "esurfingdialer.init", "etc/init.d/esurfingdialer"),
         ("esurfingdialer", "esurfing-credentials.sh", "usr/libexec/esurfing-credentials.sh"),
-        ("luci-app-esurfingdialer", "overview.js", "www/luci-static/resources/view/esurfingdialer/overview-r8.js"),
+        ("luci-app-esurfingdialer", "overview.js", "www/luci-static/resources/view/esurfingdialer/overview-3-0-1.js"),
         ("luci-app-esurfingdialer", "rpc", "usr/libexec/rpcd/esurfingdialer"),
         ("luci-app-esurfingdialer", "acl.json", "usr/share/rpcd/acl.d/luci-app-esurfingdialer.json"),
         ("luci-app-esurfingdialer", "menu.json", "usr/share/luci/menu.d/luci-app-esurfingdialer.json"),

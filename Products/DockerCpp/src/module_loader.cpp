@@ -22,6 +22,7 @@ constexpr std::uint32_t max_dictionary = 16 * 1024 * 1024;
 constexpr std::string_view native_sha = "69948f5005c308166f7de48a0520edde792ad786ed3bf52d6d0d674d6b055a3c";
 constexpr std::string_view masked_sha = "5d0d38e512f0c25f8f6423d2f66754f28e2af78cc9826b7776f2eff5d5a7e7d7";
 constexpr std::string_view sm4_masked_sha = "c75879a06b55fe814cb280cf911d59dd612779463778e32e9bad031a70c1a545";
+constexpr std::string_view zuc_masked_sha = "90304632751ab7199c181413fc1a8046a457e258e3ed1566e88c82d78f10979e";
 
 void require(bool condition, const char* code) { if (!condition) throw ModuleError(code); }
 Bytes range(Bytes bytes, std::size_t offset, std::size_t count) {
@@ -241,7 +242,12 @@ ModuleMaterial inspect(Bytes elf_bytes, std::string algorithm_id) {
     const auto& text=elf.section(".text");
     const bool sm4=text.address==0x1c40&&text.size==24896;
     const bool aes=text.address==0x1d1c&&text.size==28240;
-    if(aes){
+    const bool zuc=text.address==0x1d18&&text.size==24780;
+    if(zuc){
+        elf.verify_section(".text",0x1d18,24780,"96b72f4685296339ca72b7b133cdd873fd68abd6c0a34cd66758db01df804aa5");
+        elf.verify_section(".rodata",0x80ac,1262,"10ed3a87eb89347719836dec69e7a9720239aa21f1aaedacaff7c8cc9bbf1624");
+        elf.verify_section(".plt",0x18d8,1088,"6cb6bf3e273aa0f299c840e6da32881d2f7a53a9a5ae15f06e4039220ac1f372");
+    }else if(aes){
         elf.verify_section(".text",0x1d1c,28240,"f2744f5ef3d94153c3bcd9f6fd5482f411c1e5572474ed45c44283bc6cc00a78");
         elf.verify_section(".rodata",0x8e6c,686,"b0a25256ae24882f076c66547bf2e25395bf1212879b948873f1f40585e5d6d7");
         elf.verify_section(".plt",0x18dc,1088,"b302e12e9c961b1cbff283ed06cb83a5934ce0ea927dbc44f1562800a64a1e6c");
@@ -257,21 +263,28 @@ ModuleMaterial inspect(Bytes elf_bytes, std::string algorithm_id) {
     elf.verify_section(".plt", 0x18dc, 1088,
         "ad7487816e4a7c256ca888ff1a8cc8e0124aafdec958e9d013e187fb4f0adf91");
     }
-    auto pool_address = elf.pc_relative(aes?0x3bbc:sm4?0x38c4:0x31e4);
-    const auto references=aes?std::array<std::uint32_t,3>{0x3bde,0x3ccc,0x3cfc}:sm4?std::array<std::uint32_t,3>{0x38e6,0x39d0,0x3a04}:std::array<std::uint32_t,3>{0x3206,0x32f0,0x3324};
+    auto pool_address = elf.pc_relative(zuc?0x2d60:aes?0x3bbc:sm4?0x38c4:0x31e4);
+    const auto references=zuc?std::array<std::uint32_t,3>{0x2d82,0x2e6c,0x2ea0}:
+        aes?std::array<std::uint32_t,3>{0x3bde,0x3ccc,0x3cfc}:
+        sm4?std::array<std::uint32_t,3>{0x38e6,0x39d0,0x3a04}:
+        std::array<std::uint32_t,3>{0x3206,0x32f0,0x3324};
     for (auto instruction : references)
         require(elf.pc_relative(instruction) == pool_address, "POOL_REFERENCES_DISAGREE");
     auto pool = elf.at(pool_address, 256, true);
     std::size_t skip = pool[0xfe], key_size = pool[0xfb], iv_size = pool[0xf9];
-    require(key_size==(aes?32u:sm4?16u:48u)&&iv_size==((aes||sm4)?16u:8u), "PARAMETER_LAYOUT_UNKNOWN");
+    require(key_size==(aes?32u:(sm4||zuc)?16u:48u)&&iv_size==((aes||sm4||zuc)?16u:8u), "PARAMETER_LAYOUT_UNKNOWN");
     require(skip + key_size + iv_size + 7 <= pool.size(), "PARAMETER_RANGE_REJECTED");
     auto offset = elf.file_offset(pool_address + std::uint32_t(skip), key_size + iv_size);
     std::vector<std::uint8_t> masked(elf_bytes.begin(), elf_bytes.end());
     std::fill_n(masked.begin() + offset, key_size + iv_size, std::uint8_t(0));
-    require(sha256(masked) == (aes?"dfd15e928c11f6deca3a9d0656e2208eb3eb89a6354fb93963cdacd0c0947cdb":sm4?sm4_masked_sha:masked_sha), "MODULE_IMAGE_PROFILE_UNKNOWN");
+    require(sha256(masked) == (zuc?zuc_masked_sha:aes?"dfd15e928c11f6deca3a9d0656e2208eb3eb89a6354fb93963cdacd0c0947cdb":sm4?sm4_masked_sha:masked_sha), "MODULE_IMAGE_PROFILE_UNKNOWN");
     ModuleMaterial material;
     material.algorithm_id = std::move(algorithm_id);
-    if(aes){
+    if(zuc){
+        material.cipher=ModuleCipher::zuc;
+        std::copy_n(pool.begin()+skip,16,material.zuc_key.begin());
+        std::copy_n(pool.begin()+skip+key_size,16,material.zuc_iv.begin());
+    }else if(aes){
         material.cipher=ModuleCipher::double_aes128_cbc;
         std::copy_n(pool.begin()+skip,32,material.aes_keys.begin());
         std::copy_n(pool.begin()+skip+key_size,16,material.aes_iv.begin());

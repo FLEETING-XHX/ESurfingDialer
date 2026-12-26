@@ -163,7 +163,7 @@ int main(int argc,char** argv){
             server.reject_keeps=true;auto limit=std::chrono::steady_clock::now()+Seconds(15);bool recovered=false;
             while(std::chrono::steady_clock::now()<limit){
                 if(server.keep_rejections)server.reject_keeps=false;
-                try{if(read_state_file(dir/"runtime.log").find("心跳已恢复（此前失败1次）")!=std::string::npos){recovered=true;break;}}catch(const std::exception&){}
+                try{if(read_state_file(dir/"runtime.log").find("心跳已恢复，下次心跳：")!=std::string::npos){recovered=true;break;}}catch(const std::exception&){}
                 std::this_thread::sleep_for(std::chrono::milliseconds(20));
             }
             require(recovered&&server.keep_rejections==1&&server.bootstraps==1,"HEARTBEAT_RECOVERY_OR_RETRY_FAILED");

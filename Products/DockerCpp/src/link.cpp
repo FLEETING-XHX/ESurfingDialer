@@ -24,7 +24,7 @@ std::string uplink_diagnosis(const UplinkSnapshot& u,Mono now){
     if(!u.configured&&u.link==UplinkSnapshot::down)return context+"[UPLINK_LINK_DOWN_SUSPECTED] 疑似出口链路异常，尚未确认此接口是否为WAN";
     if(u.physical&&!u.logical_interface.empty()&&(u.logical_link==UplinkSnapshot::down||u.logical_link==UplinkSnapshot::missing))return context+"[WAN_LOGICAL_LINK_DOWN] WAN逻辑接口="+u.logical_interface+" 未建立，请检查拨号或接口配置，不能认定物理线路断开";
     if(u.link==UplinkSnapshot::up)return context+"[UPLINK_REACHABILITY_UNCONFIRMED] 链路已连接，但联网检测失败；请结合下方DNS、超时及HTTP结果排查上游网络或探测端点";
-    return context+"[UPLINK_CAUSE_UNKNOWN] 外网可达性未确认，故障原因未知；IPv6及策略路由需另查";
+    return context+"[UPLINK_CAUSE_UNKNOWN] 联网探测未通过";
 }
 std::vector<std::string> LinkMonitor::poll(){
     auto old_uplink=uplink_.signature();

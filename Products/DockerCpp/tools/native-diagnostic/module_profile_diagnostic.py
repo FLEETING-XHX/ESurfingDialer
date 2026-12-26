@@ -43,6 +43,13 @@ PROFILES = (
          references=(0x38c4, 0x38e6, 0x39d0, 0x3a04), key_bytes=16, iv_bytes=16,
          algorithm='SM4 CBC', block_bytes=16,
          padding='NUL then PKCS7'),
+    dict(name='android32-2082-zuc-masked-image-v1', sections={
+        '.text': (0x1d18, 24780, '96b72f4685296339ca72b7b133cdd873fd68abd6c0a34cd66758db01df804aa5'),
+        '.rodata': (0x80ac, 1262, '10ed3a87eb89347719836dec69e7a9720239aa21f1aaedacaff7c8cc9bbf1624'),
+        '.plt': (0x18d8, 1088, '6cb6bf3e273aa0f299c840e6da32881d2f7a53a9a5ae15f06e4039220ac1f372'),
+    }, masked_sha='90304632751ab7199c181413fc1a8046a457e258e3ed1566e88c82d78f10979e',
+         references=(0x2d60, 0x2d82, 0x2e6c, 0x2ea0), key_bytes=16, iv_bytes=16,
+         algorithm='ZUC-128', block_bytes=4, padding='NUL then zero pad'),
 )
 MAX_UNPACKED = 1024 * 1024
 MAX_DICT = 16 * 1024 * 1024

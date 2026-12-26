@@ -12,6 +12,7 @@ std::string module_candidate(std::span<const std::uint8_t> module);
 class Cipher {
     struct Impl;
     std::unique_ptr<Impl> impl_;
+    explicit Cipher(std::unique_ptr<Impl> impl);
 public:
     explicit Cipher(std::string_view id);
     Cipher(std::string_view algorithm_id, const std::array<std::uint8_t,48>& key,
@@ -20,6 +21,8 @@ public:
            const std::array<std::uint8_t,16>& iv);
     Cipher(std::string_view algorithm_id, const std::array<std::uint8_t,32>& keys,
            const std::array<std::uint8_t,16>& iv);
+    static Cipher with_zuc(std::string_view algorithm_id, const std::array<std::uint8_t,16>& key,
+                           const std::array<std::uint8_t,16>& iv);
     ~Cipher();
     Cipher(Cipher&&) noexcept;
     Cipher& operator=(Cipher&&) noexcept;

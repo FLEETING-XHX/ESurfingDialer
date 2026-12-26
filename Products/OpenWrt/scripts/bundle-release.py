@@ -6,9 +6,9 @@ from zipfile import ZIP_STORED, ZipFile
 
 scripts = Path(__file__).resolve().parent
 repo = scripts.parents[2]
-packages = repo / "artifacts/packages/OpenWrt/release-v3.0.0"
+packages = repo / "artifacts/packages/OpenWrt/release-v3.0.1"
 reports = repo / "artifacts/build/OpenWrt/release"
-destination = repo / "artifacts/releases/OpenWrt/v3.0.0"
+destination = repo / "artifacts/releases/OpenWrt/v3.0.1"
 targets = [line.split()[:4] for line in (scripts / "release-targets.tsv").read_text().splitlines()
            if line and not line.startswith("#")]
 readme = scripts.parent / "RELEASE.md"
@@ -46,7 +46,7 @@ destination.mkdir(parents=True, exist_ok=True)
 rows = ["openwrt\ttarget\tpackage_arch\tformat\tpackage_install\truntime\tsimulated_authentication\tfield_authentication"]
 checksums = []
 for version, target, arch, fmt, folder, contents in validated:
-    output = destination / f"ESurfingDialer-v3.0.0-OpenWrt-{version}-{arch}-{fmt}.zip"
+    output = destination / f"ESurfingDialer-v3.0.1-OpenWrt-{version}-{arch}-{fmt}.zip"
     with ZipFile(output, "w", compression=ZIP_STORED) as archive:
         for item in [*contents, folder / "SHA256SUMS", folder / "target.txt", readme]:
             archive.write(item, item.name)

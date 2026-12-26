@@ -10,7 +10,7 @@ suite=${3:-runtime}
 sdk=$build/sdk-$version-$arch
 root=$build/roots/$version-$arch
 scripts=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-release=${4:-"$scripts/../../../artifacts/packages/OpenWrt/release-v3.0.0/$version-$arch"}
+release=${4:-"$scripts/../../../artifacts/packages/OpenWrt/release-v3.0.1/$version-$arch"}
 case "$suite" in
     runtime)
         tests='protocol-regression portal-compatibility runtime-platform-regression aes-cipher-regression state-paths-regression'
@@ -33,7 +33,7 @@ for staging in "$sdk"/staging_dir/target-*; do
     if [ -d "$staging/usr/lib/esurfingdialer" ]; then STAGING_DIR=$staging; break; fi
 done
 export STAGING_DIR
-compiled=$(find "$sdk/build_dir" -type f -path '*/esurfingdialer-3.0.0/build.ninja' -print -quit)
+compiled=$(find "$sdk/build_dir" -type f -path '*/esurfingdialer-3.0.1/build.ninja' -print -quit)
 test -n "$compiled"
 cd "${compiled%/build.ninja}"
 ninja -j"${JOBS:-3}" $tests

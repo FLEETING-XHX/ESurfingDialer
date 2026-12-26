@@ -92,8 +92,8 @@ def install_test(build, sdk, release, version, arch, fmt):
     finally:
         config.write_bytes(original)
     result = run(*guest, "/usr/sbin/esurfing-native", "--version", capture_output=True)
-    assert "3.0.0 (stable)" in result.stdout
-    assert (root / "www/luci-static/resources/view/esurfingdialer/overview-r8.js").is_file()
+    assert "3.0.1 (stable)" in result.stdout
+    assert (root / "www/luci-static/resources/view/esurfingdialer/overview-3-0-1.js").is_file()
     assert not (root / "usr/lib/libiconv.so.2").exists(), "expected private iconv only"
     assert "esurfing:" in (root / "etc/passwd").read_text()
     run(*guest, "/usr/libexec/esurfing-prepare")

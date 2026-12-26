@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
-project(ESurfingDialerNative VERSION 3.0.0 LANGUAGES C CXX)
+set(ESURFING_PRODUCT_VERSION "3.0.1" CACHE STRING "Version of the product embedding this core")
+project(ESurfingDialerNative VERSION ${ESURFING_PRODUCT_VERSION} LANGUAGES C CXX)
 set(NATIVE_RELEASE_CHANNEL "experimental" CACHE STRING "experimental or stable")
 set_property(CACHE NATIVE_RELEASE_CHANNEL PROPERTY STRINGS experimental stable)
 if(NOT NATIVE_RELEASE_CHANNEL MATCHES "^(experimental|stable)$")
