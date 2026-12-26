@@ -12,7 +12,8 @@ namespace esurfing {
 class LocalClientServices final : public IClientServices {
 public:
     explicit LocalClientServices(const QString& directory,
-        auth2104::Worker::Dependencies authentication = auth2104::productionAuth());
+        auth2104::Worker::Dependencies authentication = auth2104::productionAuth(),
+        bool manageStartup = false);
     Snapshot snapshot() const override;
     Result connect() override;
     Result disconnect() override;
@@ -21,6 +22,8 @@ public:
     Result deleteAccount(const std::wstring& id) override;
     Result saveSettings(const Settings& settings) override;
     Result perform(ServiceAction action) override;
+    Result exportLogs(const QString& destination) const;
+    void applyConnectionSettings();
 private:
     using Credentials = QMap<QString, QByteArray>;
     bool load();
@@ -32,6 +35,9 @@ private:
     PreviewServices model_;
     Credentials credentials_;
     std::wstring storageError_;
+    std::wstring sessionAccount_;
+    bool reauthPending_ = false;
+    bool manageStartup_ = false;
     auth2104::Worker authentication_;
 };
 }

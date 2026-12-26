@@ -194,6 +194,12 @@ void LocalServiceTests::savedAccountRunsNativeWorker() {
     QTRY_COMPARE_WITH_TIMEOUT(service.snapshot().phase, ConnectionPhase::recovering, 6500);
     QTRY_COMPARE(service.snapshot().phase, ConnectionPhase::online);
     QCOMPARE(heartbeats.load(), 3);
+    const auto exported = directory.filePath("export.txt");
+    QVERIFY(service.exportLogs(exported).ok);
+    QVERIFY(contents(exported).contains(QStringLiteral("校园网会话已恢复。").toUtf8()));
+    QVERIFY(!contents(exported).contains("synthetic-local-password"));
+    QVERIFY(!contents(exported).contains("synthetic-user"));
+    QVERIFY(!service.exportLogs(directory.filePath("missing/export.txt")).ok);
     QVERIFY(service.disconnect().ok);
     QTRY_COMPARE(service.snapshot().phase, ConnectionPhase::offline);
     QCOMPARE(logout.load(), 1);
@@ -202,9 +208,21 @@ void LocalServiceTests::savedAccountRunsNativeWorker() {
     QVERIFY(!identity.isEmpty());
     QVERIFY(service.connect().ok);
     QTRY_COMPARE(service.snapshot().phase, ConnectionPhase::online);
-    QVERIFY(service.disconnect().ok);
+    auto settings = service.snapshot().settings;
+    settings.dailyReauth = true;
+    settings.startHour = 0;
+    settings.endHour = 24;
+    QVERIFY(service.saveSettings(settings).ok);
+    service.applyConnectionSettings();
     QTRY_COMPARE(service.snapshot().phase, ConnectionPhase::offline);
     QCOMPARE(logout.load(), 2);
+    service.applyConnectionSettings();
+    QTRY_COMPARE(service.snapshot().phase, ConnectionPhase::online);
+    service.applyConnectionSettings();
+    QCOMPARE(service.snapshot().phase, ConnectionPhase::online);
+    QVERIFY(service.disconnect().ok);
+    QTRY_COMPARE(service.snapshot().phase, ConnectionPhase::offline);
+    QCOMPARE(logout.load(), 3);
     QCOMPARE(contents(path), identity);
 }
 

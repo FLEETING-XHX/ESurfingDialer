@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(ESurfingDialerWindowsCpp VERSION 0.1.1 LANGUAGES C CXX)
+project(ESurfingDialerWindowsCpp VERSION 0.1.2 LANGUAGES C CXX)
 if(NOT WIN32)
   message(FATAL_ERROR "WindowsCpp UI requires Windows")
 endif()
@@ -26,7 +26,7 @@ set(loader_data "${CMAKE_CURRENT_SOURCE_DIR}/../Docker/src/main/resources/libdap
 qt_add_resources(auth_session_2104 android2082_profile PREFIX "/auth2082"
   BASE "${CMAKE_CURRENT_SOURCE_DIR}/../Docker/src/main/resources" FILES "${loader_data}")
 set_source_files_properties("${docker_ciphers}/CipherUtils.c" PROPERTIES COMPILE_DEFINITIONS "_CRT_SECURE_NO_WARNINGS")
-target_link_libraries(local_client_services PUBLIC client_services auth_session_2104 PRIVATE crypt32)
+target_link_libraries(local_client_services PUBLIC client_services auth_session_2104 PRIVATE Qt6::Gui crypt32 comdlg32)
 if(MSVC)
   target_compile_options(local_client_services PRIVATE /utf-8 /W4 /permissive- /EHsc)
   target_compile_options(auth_session_2104 PRIVATE /utf-8 /W4 $<$<COMPILE_LANGUAGE:CXX>:/permissive-;/EHsc>)
@@ -35,7 +35,7 @@ qt_add_library(client_bridge STATIC src/ClientBridge.cpp include/ClientBridge.h)
 target_link_libraries(client_bridge PUBLIC client_services Qt6::Core)
 target_include_directories(client_bridge PUBLIC include)
 qt_add_executable(ESurfingDialerWindowsCpp WIN32 src/QuickMain.cpp)
-target_link_libraries(ESurfingDialerWindowsCpp PRIVATE client_bridge local_client_services Qt6::Quick Qt6::QuickControls2 Qt6::Svg dwmapi)
+target_link_libraries(ESurfingDialerWindowsCpp PRIVATE client_bridge local_client_services Qt6::Quick Qt6::QuickControls2 Qt6::Svg dwmapi shell32)
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(ESurfingDialerWindowsCpp URI ESurfing VERSION 1.0 QML_FILES
   qml/Main.qml qml/Theme.qml qml/UiText.qml qml/Icon.qml qml/Card.qml qml/PageScroll.qml

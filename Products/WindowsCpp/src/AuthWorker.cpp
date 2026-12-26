@@ -49,6 +49,7 @@ Result Worker::start(QString clientId, QString mac, QString username, std::funct
         std::lock_guard lock(mutex_);
         if (running_) return {false, L"正在处理认证会话。"};
         running_ = true;
+        state_.reconnect = false;
         state_.phase = ConnectionPhase::connecting;
         state_.status = L"正在查找校园网认证门户。";
     }
@@ -90,6 +91,7 @@ void Worker::run(std::stop_token stop, QString clientId, QString mac, const QStr
                  const std::function<QString()>& readPassword) {
     const wchar_t* status = L"校园网认证未完成。";
     bool logoutFailed = false;
+    bool heartbeatLost = false;
     try {
         if (stop.stop_requested()) throw Error("HTTP_CANCELLED");
         const auto portal = dependencies_.discover(stop);
@@ -122,10 +124,14 @@ void Worker::run(std::stop_token stop, QString clientId, QString mac, const QStr
                     delay = session.heartbeat();
                 } catch (const Error&) {
                     if (stop.stop_requested()) break;
+                    heartbeatLost = true;
+                    status = L"校园网会话已断开，请重新连接。";
+                    if (!enhancedConnection_) throw;
                     publish(ConnectionPhase::recovering, L"心跳失败，正在尝试恢复会话。");
                     if (!wait(stop, 2s)) break;
                     status = L"心跳恢复失败，请重新连接。";
                     delay = session.heartbeat();
+                    heartbeatLost = false;
                     status = L"校园网认证未完成。";
                     publish(ConnectionPhase::online, L"校园网会话已恢复。");
                 }
@@ -150,6 +156,7 @@ void Worker::run(std::stop_token stop, QString clientId, QString mac, const QStr
     state_.logs.emplace_back(logoutFailed ? L"本地会话已结束，服务器注销未确认。" : status);
     state_.status = state_.logs.back();
     state_.phase = ConnectionPhase::offline;
+    state_.reconnect = heartbeatLost && enhancedConnection_ && !stop.stop_requested();
     running_ = false;
 }
 }

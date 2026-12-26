@@ -1,6 +1,9 @@
 #include "LocalClientServices.h"
 
 #include <QDir>
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDesktopServices>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -9,9 +12,12 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
+#include <QSettings>
+#include <QUrl>
 #include <QUuid>
 #include <algorithm>
 #include <windows.h>
+#include <commdlg.h>
 #include <wincrypt.h>
 
 namespace esurfing {
@@ -22,6 +28,17 @@ constexpr qsizetype maxCredentialBytes = 4096;
 constexpr int schemaVersion = 1;
 
 QString str(const std::wstring& value) { return QString::fromStdWString(value); }
+
+constexpr auto startupKey = "ESurfingDialerWindowsCpp";
+
+QString startupCommand() {
+    return '"' + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" --windows-startup";
+}
+
+QSettings startupRegistry() {
+    return QSettings("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+                     QSettings::NativeFormat);
+}
 
 QByteArray protectPassword(const std::wstring& password) {
     DATA_BLOB input{static_cast<DWORD>(password.size() * sizeof(wchar_t)),
@@ -98,9 +115,11 @@ bool readSettings(const QJsonObject& object, Settings& s) {
 }
 }
 
-LocalClientServices::LocalClientServices(const QString& directory, auth2104::Worker::Dependencies authentication)
+LocalClientServices::LocalClientServices(const QString& directory, auth2104::Worker::Dependencies authentication,
+                                         bool manageStartup)
     : path_(QDir(directory).filePath("client-state.json")),
-      lock_(QDir(directory).filePath("client-state.lock")), authentication_(std::move(authentication)) {
+      lock_(QDir(directory).filePath("client-state.lock")), manageStartup_(manageStartup),
+      authentication_(std::move(authentication)) {
     model_.state_.logs = {L"Windows C++ 本地服务已启动。"};
     if (!authentication_.available()) {
         model_.state_.status = L"原生认证组件不可用。";
@@ -114,6 +133,13 @@ LocalClientServices::LocalClientServices(const QString& directory, auth2104::Wor
         storageError_ = L"本地配置无法读取或格式无效，原文件已保留。";
     }
     if (!storageError_.empty()) model_.state_.logs.push_back(storageError_);
+    if (manageStartup_) {
+        auto registry = startupRegistry();
+        auto& settings = model_.state_.settings;
+        settings.autoStart = registry.value(startupKey).toString() == startupCommand();
+        if (!settings.autoStart) settings.startMinimized = false;
+    }
+    authentication_.setEnhancedConnection(model_.state_.settings.enhancedConnection);
 }
 
 bool LocalClientServices::load() {
@@ -212,11 +238,102 @@ Result LocalClientServices::connect() {
     if (encrypted.isEmpty()) return {false, L"请先保存所选账号的密码。"};
     const auto identity = deviceIdentity(QFileInfo(path_).dir().filePath("device-state.json"));
     if (!identity) return {false, L"无法读取或保存设备标识。"};
-    return authentication_.start(identity->first, identity->second, str(account->username),
+    const auto result = authentication_.start(identity->first, identity->second, str(account->username),
         [encrypted = std::move(encrypted)]() mutable { return unprotectPassword(encrypted); });
+    if (result.ok) sessionAccount_ = account->id;
+    return result;
 }
-Result LocalClientServices::disconnect() { return authentication_.stop(); }
-Result LocalClientServices::perform(ServiceAction action) { return model_.perform(action); }
+Result LocalClientServices::disconnect() {
+    sessionAccount_.clear();
+    reauthPending_ = false;
+    return authentication_.stop();
+}
+
+void LocalClientServices::applyConnectionSettings() {
+    const auto auth = authentication_.state();
+    const auto& state = model_.state_;
+    const auto& settings = state.settings;
+    if (auth.phase == ConnectionPhase::offline) {
+        const bool reconnect = reauthPending_ ||
+            (auth.reconnect && settings.enhancedConnection);
+        reauthPending_ = false;
+        if (reconnect && !sessionAccount_.empty() && sessionAccount_ == state.selectedId) {
+            sessionAccount_.clear();
+            const auto result = connect();
+            if (!result.ok) model_.state_.logs.push_back(result.message);
+        }
+        return;
+    }
+    if (!settings.dailyReauth || auth.phase != ConnectionPhase::online ||
+        sessionAccount_ != state.selectedId) return;
+
+    const auto now = QDateTime::currentDateTimeUtc().addSecs(8 * 3600);
+    const int hour = now.time().hour();
+    const int endHour = settings.endHour == settings.startHour ? settings.startHour + 1 : settings.endHour;
+    if (hour < settings.startHour || hour >= endHour) return;
+    const auto date = now.date().toString(Qt::ISODate).toLatin1();
+    const auto marker = QFileInfo(path_).dir().filePath("last-reauth-date");
+    QFile previous(marker);
+    if (previous.open(QIODevice::ReadOnly) && previous.read(11) == date) return;
+    previous.close();
+    QSaveFile file(marker);
+    if (!file.open(QIODevice::WriteOnly) || file.write(date) != date.size() || !file.commit()) return;
+    reauthPending_ = authentication_.stop().ok;
+    if (reauthPending_) model_.state_.logs.emplace_back(L"正在按计划重新登录校园网。");
+}
+
+Result LocalClientServices::exportLogs(const QString& destination) const {
+    if (destination.isEmpty()) return {false, {}};
+    QByteArray contents;
+    for (const auto& line : snapshot().logs) {
+        contents += str(line).toUtf8();
+        contents += "\r\n";
+    }
+    QSaveFile file(destination);
+    if (!file.open(QIODevice::WriteOnly) || file.write(contents) != contents.size() || !file.commit())
+        return {false, L"日志保存失败，请选择可写入的目录。"};
+    return {true, L"日志已导出。"};
+}
+
+Result LocalClientServices::perform(ServiceAction action) {
+    if (action == ServiceAction::exportLogs) {
+        wchar_t destination[32768] = L"ESurfingDialer-logs.txt";
+        OPENFILENAMEW dialog{};
+        dialog.lStructSize = sizeof(dialog);
+        dialog.hwndOwner = GetActiveWindow();
+        dialog.lpstrTitle = L"导出日志";
+        dialog.lpstrFilter = L"文本文件 (*.txt)\0*.txt\0";
+        dialog.lpstrFile = destination;
+        dialog.nMaxFile = static_cast<DWORD>(std::size(destination));
+        dialog.lpstrDefExt = L"txt";
+        dialog.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+        if (GetSaveFileNameW(&dialog)) {
+            const auto path = QString::fromWCharArray(destination);
+            if (QFileInfo(path).suffix().compare("txt", Qt::CaseInsensitive) != 0)
+                return {false, L"请使用 .txt 文件名保存日志。"};
+            return exportLogs(path);
+        }
+        return CommDlgExtendedError() == 0 ? Result{false, {}}
+            : Result{false, L"无法打开日志保存窗口。"};
+    }
+
+    QUrl url;
+    switch (action) {
+    case ServiceAction::projectHome:
+        url = QUrl("https://github.com/FLEETING-XHX/ESurfingDialer");
+        break;
+    case ServiceAction::changePassword:
+        url = QUrl("http://enet.10000.gd.cn:10001/qs/password.jsp?wlanacip=&wlanuserip=");
+        break;
+    case ServiceAction::recharge:
+        url = QUrl("https://gd.189.cn/service/pay/czPay/index.html?utm_ch=gd_wt&utm_as=cx&utm_bt=czjf");
+        break;
+    case ServiceAction::exportLogs:
+        break;
+    }
+    return QDesktopServices::openUrl(url) ? Result{true, {}}
+        : Result{false, L"无法打开网页，请检查默认浏览器设置。"};
+}
 
 Result LocalClientServices::saveAccount(const AccountInput& input) {
     if (!storageError_.empty()) return storageFailure();
@@ -267,7 +384,25 @@ Result LocalClientServices::saveSettings(const Settings& settings) {
     auto candidate = model_;
     const auto result = candidate.saveSettings(settings);
     if (!result.ok) return result;
-    return commit(std::move(candidate), credentials_)
-        ? Result{true, L"偏好已保存。自启、自动连接和重登调度待接入。"} : storageFailure();
+    auto registry = startupRegistry();
+    const bool updateStartup = manageStartup_ && settings.autoStart != model_.state_.settings.autoStart;
+    const auto previousEntry = updateStartup ? registry.value(startupKey) : QVariant{};
+    if (updateStartup) {
+        if (settings.autoStart) registry.setValue(startupKey, startupCommand());
+        else registry.remove(startupKey);
+        registry.sync();
+        if (registry.status() != QSettings::NoError)
+            return {false, L"无法更改 Windows 开机自启设置。"};
+    }
+    if (!commit(std::move(candidate), credentials_)) {
+        if (updateStartup) {
+            if (previousEntry.isValid()) registry.setValue(startupKey, previousEntry);
+            else registry.remove(startupKey);
+            registry.sync();
+        }
+        return storageFailure();
+    }
+    authentication_.setEnhancedConnection(settings.enhancedConnection);
+    return {true, L"设置已保存。"};
 }
 }

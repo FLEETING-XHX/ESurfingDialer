@@ -5,6 +5,12 @@ PageScroll {
     id: page
     required property var client
 
+    ActionButton {
+        width: page.bodyWidth
+        text: "导出日志"
+        onClicked: page.client.action("export")
+    }
+
     Card {
         width: page.bodyWidth
         height: list.implicitHeight + 14

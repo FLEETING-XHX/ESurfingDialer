@@ -1,4 +1,4 @@
-#define AppRelease "0.1.1-2082-test"
+#define AppRelease "0.1.2-2082-test"
 #ifndef StageDirectory
   #error StageDirectory is required
 #endif
@@ -27,3 +27,16 @@ Source: "{#StageDirectory}\*"; DestDir: "{app}"; Flags: ignoreversion recursesub
 
 [Icons]
 Name: "{group}\ESurfingDialer WindowsCpp"; Filename: "{app}\ESurfingDialerWindowsCpp.exe"
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  RunKey, AppCommand: String;
+begin
+  if CurUninstallStep <> usUninstall then
+    Exit;
+  RunKey := 'Software\Microsoft\Windows\CurrentVersion\Run';
+  if RegQueryStringValue(HKCU, RunKey, 'ESurfingDialerWindowsCpp', AppCommand) and
+     (CompareText(AppCommand, '"' + ExpandConstant('{app}\ESurfingDialerWindowsCpp.exe') + '" --windows-startup') = 0) then
+    RegDeleteValue(HKCU, RunKey, 'ESurfingDialerWindowsCpp');
+end;

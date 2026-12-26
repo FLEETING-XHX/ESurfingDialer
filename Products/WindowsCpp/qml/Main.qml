@@ -1,12 +1,14 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Window
 
 ApplicationWindow {
     id: window
     required property var client
     required property bool previewMode
     required property bool animateControls
+    required property bool startMinimized
     Component.onCompleted: Theme.motionEnabled = animateControls
     property int page: 0
     readonly property var pages: [
@@ -14,7 +16,7 @@ ApplicationWindow {
         {title: "日志", label: "日志", icon: "PenLogIcon"},
         {title: "设置", label: "设置", icon: "PenSettingsIcon"}
     ]
-    visible: true
+    visibility: startMinimized ? Window.Minimized : Window.Windowed
     width: Math.min(442, Screen.desktopAvailableWidth * 0.9)
     height: Math.min(736, Screen.desktopAvailableHeight * 0.9)
     minimumWidth: 328
@@ -163,7 +165,9 @@ ApplicationWindow {
                 target: window.client
                 function onNoticeChanged() {
                     if (!accountSheet.opened) {
-                        notice.visible = true
+                        notice.visible = window.client.notice.length > 0
+                        if (!notice.visible)
+                            return
                         noticeTimer.restart()
                     }
                 }
