@@ -4,6 +4,8 @@
 
 ## 下载与安装
 
+版本变化请查看[更新日志](CHANGELOG.md)。
+
 ### Docker C++ 版（v3.0.1）
 
 采用原生 C++ 实现，资源占用更低，支持 **amd64、arm64、armv7** 三种架构。
@@ -29,12 +31,12 @@
 
 无需 Docker。OpenWrt **24.10** 使用 IPK，**25.12** 使用 APK。按固件版本和设备架构下载核心包；需要网页管理界面时，再安装同格式的 LuCI 包。
 
-| 架构 | OpenWrt 24.10 | OpenWrt 25.12 |
+| 设备架构 | OpenWrt 24.10（IPK） | OpenWrt 25.12（APK） |
 | --- | --- | --- |
 | x86_64 | [IPK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_x86_64.ipk) | [APK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_x86_64.apk) |
 | aarch64_cortex-a53 | [IPK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_aarch64_cortex-a53.ipk) | [APK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_aarch64_cortex-a53.apk) |
 | arm_cortex-a7_neon-vfpv4 | [IPK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_arm_cortex-a7_neon-vfpv4.ipk) | [APK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_arm_cortex-a7_neon-vfpv4.apk) |
-| LuCI | [IPK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/luci-app-esurfingdialer_openwrt_v3.0.1_all.ipk) | [APK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/luci-app-esurfingdialer_openwrt_v3.0.1_noarch.apk) |
+| LuCI 管理界面（通用） | [IPK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/luci-app-esurfingdialer_openwrt_v3.0.1_all.ipk) | [APK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/luci-app-esurfingdialer_openwrt_v3.0.1_noarch.apk) |
 
 [升级说明](https://github.com/FLEETING-XHX/ESurfingDialer/releases/tag/v3.0.0#openwrt-原生安装包)
 
