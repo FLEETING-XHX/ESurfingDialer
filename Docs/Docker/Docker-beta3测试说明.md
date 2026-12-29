@@ -1,6 +1,6 @@
 # Docker v1.4.0-beta.3 本地测试包
 
-本文保留历史 beta3 的独立部署与测试步骤，不用于当前正式版；当前用户请看[图文部署教程](../ESurfingDialer-Docker部署教程.md)。下文版本、状态与检查数字均为当时快照。
+本文保留历史 beta3 的独立部署与测试步骤，不用于当前正式版；当前用户请看[图文部署教程](https://github.com/FLEETING-XHX/ESurfingDialer/blob/main/Docs/教程/Docker新手安装教程.md)。下文版本、状态与检查数字均为当时快照。
 
 仅本地交付，未上传 GitHub。支持 **linux/amd64（x86_64）**，不包含 arm64 镜像。本包重建当前 Docker 核心，包含 beta2、09-28 门户解析及 09-29 探测/待认证请求/凭据转义修复。
 

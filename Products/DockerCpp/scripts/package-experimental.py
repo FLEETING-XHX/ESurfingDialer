@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""导出已构建且经过隔离验证的实验镜像，不推送或启动生产服务。"""
+"""导出已构建且经过隔离验证的镜像，不推送或启动生产服务。"""
 import argparse
 import gzip
 import hashlib
@@ -13,13 +13,25 @@ from pathlib import Path
 from build_provenance import verify_build_provenance
 
 
+SOURCE = Path(__file__).resolve().parent.parent
+VERSION = re.search(r'set\(ESURFING_PRODUCT_VERSION "([0-9.]+)"', (SOURCE / 'CMakeLists.txt').read_text(encoding='utf-8'))[1]
+
+
 def digest(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def container_script(name, container):
+    text = (SOURCE / 'scripts' / name).read_text(encoding='utf-8')
+    default = 'CONTAINER_NAME:-ESurfingDialerNative-v' + VERSION + '}'
+    if default not in text:
+        raise ValueError(f'{name}: container version does not match CMake')
+    return text.replace(default, 'CONTAINER_NAME:-' + container + '}')
+
+
 def experimental_env_example(text):
-    return '# Experimental test build: explicit opt-in required.\nNATIVE_EXPERIMENTAL=0\n' + text.replace('# Formal v3.0.0 does not require an experimental opt-in flag.\n','')
+    return '# Experimental test build: explicit opt-in required.\nNATIVE_EXPERIMENTAL=0\n' + text.replace(f'# Formal v{VERSION} does not require an experimental opt-in flag.\n','')
 
 
 def experimental_compose(text):
@@ -93,6 +105,8 @@ docker run --rm --pull never --network none --read-only --user 0:0 \\
  -c 'chown 10001:10001 /logs && chmod 700 /logs'
 '''
     if not experimental:
+        install = install.replace('This test package', 'This package')
+        start = start.replace('This test package', 'This package')
         start = start[:start.index('# Use Compose')] + start[start.index('for other in '):]
         install = install.replace(', set credentials and NATIVE_EXPERIMENTAL=1', ', set credentials')
     return {'install.sh': install, 'start.sh': start, 'prepare-log.sh': prepare}
@@ -100,13 +114,13 @@ docker run --rm --pull never --network none --read-only --user 0:0 \\
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--version', default='3.0.0')
+    parser.add_argument('--version', default=VERSION)
     parser.add_argument('--channel', choices=('experimental', 'stable'), default='experimental')
     parser.add_argument('--docker', default='C:/Users/FLEETING/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe')
     parser.add_argument('--architectures', nargs='+', choices=('amd64', 'arm64', 'armv7'), default=['amd64', 'arm64', 'armv7'])
     parser.add_argument('--image-suffix', default='')
     parser.add_argument('--package-suffix')
-    parser.add_argument('--lifecycle-prefix', default='v300')
+    parser.add_argument('--lifecycle-prefix', default='v' + VERSION.replace('.', ''))
     parser.add_argument('--equivalence-report', type=Path)
     parser.add_argument('--compose-identity-suffix', default=None)
     parser.add_argument('--bootstrap-capture', action='store_true')
@@ -116,7 +130,7 @@ def main():
     architecture_group = args.architectures[0] if len(args.architectures) == 1 else 'auto'
     if args.package_suffix is None:
         args.package_suffix = architecture_group if args.channel == 'stable' else 'experimental'
-    source = Path(__file__).resolve().parent.parent
+    source = SOURCE
     repository = source.parents[1]
     version = args.version
     assert re.fullmatch(r'\d+\.\d+\.\d+', version), '版本格式无效'
@@ -243,8 +257,8 @@ if ! docker cp "$c":/data/diagnostics "$output/diagnostics"; then
 fi
 printf '取证目录：%s\\n原始.bin只交付到开发机本地Log目录，不公开。\\n' "$output"
 '''.replace('@CONTAINER@', container_name))
-    write('scripts/openwrt-watchdog.sh', (source / 'scripts/openwrt-watchdog.sh').read_text(encoding='utf-8').replace('ESurfingDialerNative-v3.0.0}',container_name+'}'))
-    write('collect-host-diagnostics.sh', (source / 'scripts/collect-host-diagnostics.sh').read_text(encoding='utf-8').replace('ESurfingDialerNative-v3.0.0}',container_name+'}'))
+    for target in ('scripts/openwrt-watchdog.sh', 'collect-host-diagnostics.sh'):
+        write(target, container_script(Path(target).name, container_name))
     write('VERSION', 'v' + version + '\n')
     (package / 'licenses').mkdir()
     shutil.copyfile(source / 'third_party/ciphers/LICENSE', package / 'licenses/ciphers-APACHE-2.0')
@@ -261,7 +275,22 @@ printf '取证目录：%s\\n原始.bin只交付到开发机本地Log目录，不
     write('BUILDINFO.json', json.dumps(info, ensure_ascii=False, indent=2))
     if equivalence:
         write('OFFLINE-VALIDATION.json', json.dumps(equivalence, ensure_ascii=False, indent=2))
-    write('README.md', f"""# ESurfingDialer Docker C++ {version}
+    if args.channel == 'stable':
+        write('README.md', f'''# ESurfingDialer Docker v{version}
+
+支持架构为 {', '.join(args.architectures)}。安装脚本会根据设备架构导入镜像。
+
+## 安装与升级
+
+1. 升级前停止旧认证容器，保留原来的 .env 和状态卷。不要执行 docker compose down -v。
+2. 解压到独立目录，进入包含 install.sh 的目录。升级时将旧 .env 复制到这里。
+3. 执行 sh install.sh 导入本地镜像并创建容器。首次安装时在 .env 中填写 DIALER_USER 和 DIALER_PASSWORD。
+4. 执行 sh start.sh 启动。使用 docker compose -f compose.native.yml logs --tail 80 查看认证状态。详细日志位于 ./log。
+
+从默认配置的 v3.0.0 升级时，Compose 沿用原项目名和设备状态卷。如果之前自定义了项目名，请继续使用相同的项目名。请勿同时运行两个认证客户端。
+''')
+    else:
+        write('README.md', f"""# ESurfingDialer Docker C++ {version}
 
 Runtime stdout uses concise UTF-8 Chinese operator summaries. File logs in ./log
 retain complete bounded diagnostics and English event/error identifiers for analysis.
@@ -304,29 +333,7 @@ Optional bootstrap capture: `sh start-capture.sh`, then `sh export-diagnostics.s
 bootstrap modules only, not authentication responses.
 Image: esurfing-dialer-native:v{image_version}. Container: {container_name}.
 """)
-    if args.channel == 'stable':
-        write('README.md', f'''# ESurfingDialer Docker C++ v{version}
-
-Stable release channel. No experimental flag is required.
-Architectures included: {', '.join(args.architectures)}. install.sh selects and loads only the matching image.
-amd64 field acceptance was reported by the user. ARM validation is emulated, not physical hardware acceptance.
-See BUILDINFO.json and OFFLINE-VALIDATION.json for the exact validation scope.
-
-1. Stop the old authentication container. Preserve its state volume and device identity.
-2. Extract into a new directory and copy your existing .env, or create it from .env.example.
-3. Run sh install.sh. Set credentials in .env, then run sh start.sh.
-4. View concise UTF-8 Chinese operator messages with docker compose -f compose.native.yml logs --tail 80.
-5. Detailed UTF-8 diagnostics are directly available in ./log. Keep today and the previous two local dates.
-
-Restart policy: unless-stopped. Daily maintenance: once inside UTC+8 04:00-06:00 by default.
-Manual stops stay stopped. Missed windows are skipped. Health JSON remains machine-readable.
-Optional WAN_INTERFACE and WAN_PHYSICAL_INTERFACE must name real kernel devices.
-Empty values provide only an unconfirmed default-route candidate, not proof of WAN identity.
-Run sh collect-host-diagnostics.sh for optional read-only Docker exit/OOM and interface evidence.
-Never run concurrent authentication clients or delete state with docker compose down -v.
-If upgrade fails, stop the new container and restore your previous package with its preserved state.
-''')
-    write('SHA256SUMS', '\n'.join(digest(p) + '  ' + p.relative_to(package).as_posix() for p in sorted(package.rglob('*')) if p.is_file()) + '\n')
+        write('SHA256SUMS', '\n'.join(digest(p) + '  ' + p.relative_to(package).as_posix() for p in sorted(package.rglob('*')) if p.is_file()) + '\n')
     output.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive_path, 'x', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
         for file in sorted(package.rglob('*')):
@@ -335,7 +342,7 @@ If upgrade fails, stop the new container and restore your previous package with 
         assert archive.testzip() is None
         assert not any(n.endswith('/.env') or '/data/' in n for n in archive.namelist())
     (build / 'package-result.json').write_text(json.dumps(dict(path=str(archive_path), bytes=archive_path.stat().st_size, sha256=digest(archive_path), images=metadata), ensure_ascii=False, indent=2), encoding='utf-8')
-    print('实验包:', archive_path)
+    print('正式包:' if args.channel == 'stable' else '实验包:', archive_path)
     print('SHA256:', digest(archive_path))
 
 

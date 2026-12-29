@@ -1,8 +1,8 @@
 # Docker 新手安装教程
 
-本教程以 **V3.0.0 正式版**为例，后续 Docker 版本也按这套步骤安装；如安装方式发生变化，会更新本教程。旧版本的脚本和配置名称以包内说明为准。
+本教程适用于 **Docker C++ 3.0.1 正式版**。从 v3.0.0 升级时，先停止旧容器，备份并沿用原来的 `.env`、Compose 项目名和状态卷。
 
-教程截图使用的是 V3.0.0 验证版，与正式版功能一致，只在细节设置上有差异。请保留安装包原有的 `.env` 设置，只填写账号密码，不照着截图修改其他设置。
+截图来自 v3.0.0 验证版。首次安装请保留新包的默认设置，只填写账号密码。
 
 整体流程：下载安装包 → 上传软路由 → 解压 → 填写账号 → 启动认证。
 
@@ -66,7 +66,6 @@ ssh root@192.168.1.1 uname -m
 
 ![上传后的安装包](images/Docker/04-upload.png)
 
-
 ## 4. 连接软路由终端
 
 在电脑打开 Windows 终端或 CMD，输入：
@@ -99,22 +98,15 @@ cd /mnt/sda1
 ls
 ```
 
-找到上传的 ZIP，用它的实际文件名解压：
+以 3.0.1 自动版为例，解压后进入安装目录。下载了单架构版时，将两条命令中的 `auto` 换成相应架构。
 
 ```sh
-unzip 你下载的安装包.zip
-```
-
-文件会解压到当前目录，因此只需改前面的 `cd` 路径，`unzip` 后面仍填写实际 ZIP 文件名。
-
-进入解压后的目录：
-
-```sh
-cd 解压后的文件夹名
+unzip ESurfingDialer-Docker-v3.0.1-auto.zip
+cd ESurfingDialer-Docker-v3.0.1-auto
 ls -a
 ```
 
-这里的中文是占位文字，要换成实际名称。目录中应能看到 `install.sh`、`start.sh` 和 `.env.example`。
+目录中应能看到 `install.sh`、`start.sh` 和 `.env.example`。
 
 ![解压后的文件列表](images/Docker/06-extract.png)
 
@@ -126,7 +118,7 @@ ls -a
 sh install.sh
 ```
 
-V3.0.0 会导入本地镜像、创建配置文件和容器，**此时不会启动认证**。安装完成后，选择下面一种方式编辑 `.env`。
+安装脚本会导入本地镜像、创建配置文件和容器，**此时不会启动认证**。安装完成后，选择下面一种方式编辑 `.env`。
 
 ### 方式一：在 SSH 中编辑
 
@@ -155,7 +147,6 @@ DIALER_PASSWORD='你的校园网密码'
 
 ![.env 配置中的账号和密码位置](images/Docker/07-config.png)
 
-
 ## 7. 启动并查看结果
 
 回到刚才的终端，在安装目录执行：
@@ -164,7 +155,7 @@ DIALER_PASSWORD='你的校园网密码'
 sh start.sh
 ```
 
-V3.0.0 查看日志：
+查看日志：
 
 ```sh
 docker compose -f compose.native.yml logs --tail 80
@@ -186,14 +177,14 @@ docker compose -f compose.native.yml logs -f --tail 80
 
 以下命令在安装目录执行。
 
-| 操作 | V3.0.0 命令或方法 |
+| 操作 | 命令或方法 |
 | --- | --- |
 | 停止认证 | `docker compose -f compose.native.yml stop` |
 | 再次启动 | `sh start.sh` |
 | 修改账号密码 | 编辑 `.env`，保存后执行 `sh start.sh` 应用 |
 | 查看最近日志 | `docker compose -f compose.native.yml logs --tail 80` |
 
-更新版本时，先停止旧容器并备份 `.env` 和状态数据，再按新包说明安装。跨版本的数据保留方式见包内 README。
+只部署时，完成第 6 步即可。准备连接时再执行 `sh start.sh`。不要执行 `docker compose down -v`，该操作会删除状态卷。
 
 ## 遇到问题
 
@@ -205,26 +196,21 @@ docker compose -f compose.native.yml logs -f --tail 80
 | 架构不匹配 | 执行 `uname -m`，下载对应架构的包或合集包 |
 | 启动后仍不能上网 | 查看日志中的错误提示，核对账号密码；反馈时附版本号和隐藏账号信息后的日志 |
 
-## 只部署，稍后再启动
+## 教程配图维护
 
-V3.0.0 的安装和启动是分开的。在解压后的安装目录执行：
+图片保存在 `images/Docker/`。
 
-```sh
-sh install.sh
-```
+教程已引用本文件夹中的 8 张截图，后续替换图片时沿用以下文件名。
 
-这会导入镜像并创建容器，**不会启动认证**。填写好 `.env` 后，可以先停在这里。
+| 编号 | 文件名 | 截图内容 |
+| --- | --- | --- |
+| 01 | 01-router.png | 软路由管理页面与 Docker 菜单 |
+| 02 | 02-download.png | 发布页面中的 Docker 部署包和架构 |
+| 03 | 03-winscp-login.png | WinSCP 登录窗口 |
+| 04 | 04-upload.png | 安装包上传到软路由后的目录 |
+| 05 | 05-ssh.png | SSH 登录成功的终端 |
+| 06 | 06-extract.png | 解压后的文件列表 |
+| 07 | 07-config.png | .env 配置，账号密码和设备身份均为空 |
+| 08 | 08-success.png | Docker 容器运行状态 |
 
-准备使用时，再执行：
-
-```sh
-sh start.sh
-```
-
-如果容器已经在运行，先停止它：
-
-```sh
-docker compose -f compose.native.yml stop
-```
-
-`install.sh` 用于安装，不能代替停止命令。
+更换图片时隐藏真实账号、密码、设备身份和票据。

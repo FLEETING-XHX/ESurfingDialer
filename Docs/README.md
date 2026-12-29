@@ -1,63 +1,24 @@
-当前目录分类与产物入口见[目录与产物说明](目录与产物说明.md)。产品文档分别在Windows、Docker、DockerCpp子目录；以下保留各文档的用途索引。
+# ESurfingDialer 文档
 
-# 文档清单与用途
+[下载与安装](../README.md) · [更新日志](../CHANGELOG.md) · [目录与产物](目录与产物说明.md) · [修复与待验收事项](修复与优化总记录.md)
 
-更新：2026-10-29。看进度先读[修复与优化总记录](修复与优化总记录.md)，查操作再看对应说明。
+## DockerCpp
 
-下表列出保留的使用、开发与验证文档。Docker 部署统一使用图文教程，任务进度与 Linear 编号统一在总记录维护；重复产品入口、旧离线说明、简版部署说明和过时状态快照已删除。更早的24份历史报告/旧计划及两份旧 CHANGELOG 原文收在[历史归档](归档/历史Markdown_20261008.zip)。
+- **使用与维护**　[图文安装](教程/Docker新手安装教程.md) · [构建、状态卷与日志](../Products/DockerCpp/README.md) · [兼容规则](../Products/DockerCpp/COMPATIBILITY.md)
+- **验证与交付**　[迁移与现场验收](DockerCpp/DOCKER-CPP-FIELD-ACCEPTANCE.md) · [运行时裁剪](DockerCpp/MINIMAL-GLIBC-RUNTIME.md) · [日志与恢复](DockerCpp/RELEASE-LOGGING-AND-RECOVERY.md) · [3.0.0 正式与实验记录](DockerCpp/RELEASE-3.0.0-2026-11-09.md)
+- **协议证据**　[2082 现场识别](DockerCpp/ANDROID2082-FIELD-ALGORITHM-2026-10-30.md) · [原生输入](DockerCpp/NATIVE-INPUT-SEMANTICS-2026-10-30.md) · [离线对照](DockerCpp/LOCAL-OFFLINE-ORACLE.md) · [模块恢复](DockerCpp/MODULE-CRYPTO-RESTORATION-2026-10-30.md) · [模块接入](DockerCpp/CPP-MODULE-INTEGRATION-2026-10-30.md)
+- **兼容问题**　[编码故障](DockerCpp/FIELD-ENCODING-FAILURE-2026-11-01.md) · [type0 修复](DockerCpp/TYPE0-SM4-FIX-2026-11-01.md) · [响应边界](DockerCpp/SM4-RESPONSE-FIX-2026-11-01.md) · [独立诊断工具](../Products/DockerCpp/tools/native-diagnostic/README.md)
 
-## Docker目录
+## OpenWrt
 
-下表“源码”指 `Products/Docker`。
+[IPK / APK 安装与升级](../Products/OpenWrt/RELEASE.md) · [LuCI、服务与 SDK](../Products/OpenWrt/README.md) · [私有库](../Products/OpenWrt/package/esurfingdialer/files/private-libraries.md) · [现场模块兼容证据](../Products/OpenWrt/AUTH-MODULE-FIX-2026-11-14.md)
 
-| 文件 | 大致用途 |
-| --- | --- |
-| [源码 README](../Products/Docker/README.md) | 源码结构、配置、在线构建和维护说明 |
-| [Docker 新手安装教程](教程/Docker新手安装教程.md) | 各 Docker 版本共用，以 V3.0.0 为例介绍上传、安装、配置与启动 |
-| [历史 beta3 测试说明](Docker/教程/历史版本/Docker-beta3测试说明.md) | 旧 beta 独立部署、版本互斥与更新；也供历史打包器读取 |
-| [源码 CHANGELOG](../Products/Docker/CHANGELOG.md) | 打包器需要的简短入口，更新内容统一跳转总记录 |
+## Windows
 
-## Windows目录
+- [经典版使用说明](Windows/WINDOWS-USER-GUIDE.md) · [WPF 客户端](../Products/Windows/README.md) · [JVM 核心](../Products/Windows/core/ESurfingDialerCore/README.md) · [C++ 测试客户端](../Products/WindowsCpp/README.md)
+- [稳定性与迁移基线](Windows/WINDOWS-STABILITY-AND-MIGRATION-BASELINE.md) · [会话归属故障](Windows/WINDOWS-SESSION-OWNERSHIP-ISSUE-2026-10-29.md) · [初始化故障](Windows/WINDOWS-AUTH-SESSION-ISSUE.md) · [UA2104 现场记录](Windows/WINDOWS-BOOTSTRAP-UA-FIX-2026-10-08.md)
 
-下表“源码”指 `Products/Windows`。
+## v2.4 兼容资料
 
-| 文件 | 大致用途 |
-| --- | --- |
-| [源码 README](../Products/Windows/README.md) | 开发、构建、打包和日志位置 |
-| [核心 README](../Products/Windows/core/ESurfingDialerCore/README.md) | 认证核心职责、运行配置及与WPF的边界 |
-| [核心 CHANGELOG](../Products/Windows/core/ESurfingDialerCore/CHANGELOG.md) | 源码/交付检查的简短入口，更新内容统一跳转总记录 |
-| [图标 README](../Products/Windows/resources/icons/README.md) | 图标用途、状态颜色及资源规格 |
-| [客户端回归 README](../Products/Windows/tests/ClientRegression/README.md) | 回归、短压、实际EXE启动检查及结果判定 |
-
-## 共用及专项文档
-
-除根目录 README 外，以下都在 `Docs`。
-
-| 文件 | 大致用途 |
-| --- | --- |
-| [根目录 README](../README.md) | 整个项目的介绍、下载和产品导航 |
-| [本页 README](README.md) | 现存Markdown清单及用途 |
-| [v2.4 发布说明](V2.4-RELEASE.md) | 两端统一版本、发布门禁、附件摘要与剩余验收 |
-| [v2.4.1修复记录](V2.4.1-FIXES.md) | 两端会话所有权/联网状态修复、每日重登规则及源码验证；未生成新交付包 |
-| [Docker 10-10 审查修复](Docker/DOCKER-CODE-REVIEW-FIXES-2026-10-10.md) | 触发条件、修复依据与隔离回归 |
-| [修复与优化总记录](修复与优化总记录.md) | Docker/Windows历史改动、交付状态和全部待办；以后统一更新这里 |
-| [Windows使用说明](Windows/WINDOWS-USER-GUIDE.md) | 安装、账户、托盘、设置和常见故障 |
-| [Windows现场故障](Windows/WINDOWS-AUTH-SESSION-ISSUE.md) | 区分历史原生失败、新门户问题和初始化空响应，保留证据边界 |
-| [Windows beta3 现场凭据](Windows/WINDOWS-BOOTSTRAP-UA-FIX-2026-10-08.md) | UA2104受控对照、当前beta3包摘要及实际验证范围 |
-| [Windows稳定/迁移基线](Windows/WINDOWS-STABILITY-AND-MIGRATION-BASELINE.md) | 资源实测、问题编号、长期验收及迁移必须保留的行为 |
-| [v2.4会话所有权故障](Windows/WINDOWS-SESSION-OWNERSHIP-ISSUE-2026-10-29.md) | 可上网却连接中的代码定位、Docker影响边界、待验假设与C++迁移约束 |
-| [Windows去JVM研究](Windows/WINDOWS-NO-JVM-MIGRATION-PLAN.md) | C#/Go迁移可行性、技术起点和前提；尚未实施 |
-| [Docker beta3 现场凭据](Docker/DOCKER-LOCAL-BETA3-PORTAL-2026-10-08.md) | 当前beta3包/镜像摘要、构建检查与首次现场成功证据 |
-
-## 本机协作文档 · 4份
-
-仅本地维护，不上传GitHub。
-
-| 文件 | 大致用途 |
-| --- | --- |
-| 根目录 `AGENTS.md` | 工具开始任务时读取的项目规则入口 |
-| `Docs/协作规则.md` | 分支、文件认领、隐私和协作约定 |
-| `Docs/PROJECT-GUIDE.md` | 架构、源码路径、开发命令和接手说明 |
-| `Docs/DEVELOPMENT-HANDOFF.md` | 本机工具任务、改动范围、验证与遗留交接 |
-
-构建/验证目录中的生成或冻结副本用于重现旧包，不当作日常维护文档。交付包、源码归档与本项目许可证保持原样。外部C参考源码只保留本机，已从本仓库移除；上游文档见 [BadGhost520/ESurfingClient-CVersion](https://github.com/BadGhost520/ESurfingClient-CVersion)。
+- [v2.4 发布记录](V2.4-RELEASE.md) · [v2.4.1 每日重登与审查](V2.4.1-FIXES.md) · [早期历史资料](归档/历史Markdown_20261008.zip)
+- [Kotlin Docker 构建与部署](../Products/Docker/README.md) · [审查与修复](Docker/审查与修复.md) · [beta3 现场记录](Docker/DOCKER-LOCAL-BETA3-PORTAL-2026-10-08.md) · [beta3 随包说明](Docker/Docker-beta3测试说明.md)

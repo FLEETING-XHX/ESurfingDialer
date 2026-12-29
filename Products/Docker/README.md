@@ -1,15 +1,22 @@
-# ESurfingDialer Docker 源码说明
+# ESurfingDialer Docker Kotlin 版
 
-广东电信天翼校园认证客户端的 Docker 修复版，基于 `ESurfingDialer 1.2.0` 源码改造，重点解决容器长期运行后认证线程失效、设备身份变化、心跳异常后无法自动恢复的问题。v2.4.1 将旧认证时长预测改为每天一次的计划重登。
+本目录维护 v2.4 的兼容实现，源码版本为 v2.4.1。v2.4 是 amd64 历史正式包。当前 Docker C++ 正式版见[图文教程](../../Docs/教程/Docker新手安装教程.md)。
 
-当前源码版本为 **v2.4.1**，本次只完成源码修复与验证，尚未生成安装包或公开发布。历史正式版本为v2.4。下载 `ESurfingDialer-Docker-v2.4.zip`，仅支持 amd64，离线安装步骤见[软路由图文部署教程](../../Docs/Docker/教程/ESurfingDialer-Docker部署教程.md)。本包汇入 beta3 门户、恢复和日志修复，以及 10-10 审查修复。此前用户已完成一次真实认证与上网，v2.4 的真实恢复、注销与长期稳定仍待验收；历史 v1.3 / beta 包保持各自快照。
+## Kotlin 离线包安装
+
+本节适用于 amd64 的 Kotlin v2.4.1 离线包，使用 `docker-compose.yml`。v2.4 的计划策略和配置请以该版本随包说明为准。
+
+1. 备份旧目录中的 `.env` 和 `data`，保留设备身份。解压到独立目录，进入包含 `install.sh` 的目录。
+2. 执行 `sh install.sh` 导入镜像并创建容器，按提示配置账号。安装时不启动认证。已有同名容器时，在原安装目录维护该容器。
+3. 确认旧认证客户端已停止，再执行 `sh start.sh`。用 `docker compose logs --tail 80` 查看日志，使用 `docker compose stop` 停止。修改配置后重新执行 `sh start.sh`。
+4. v2.4.1 默认在北京时间 04:00 至 06:00 之间每天重登一次。可在 `.env` 设置 `AUTO_REAUTH_ENABLED=0` 关闭计划。
 
 ## 配置账户
 
-1. 首次配置时复制环境变量模板；已有`.env`保留原文件：
+1. 仅在没有 `.env` 时复制模板。若已通过安装脚本完成配置，可跳过此步。
 
 ```sh
-cp .env.example .env
+[ -f .env ] || cp .env.example .env
 ```
 
 2. 编辑 `.env`，填写：
@@ -30,7 +37,7 @@ AUTO_REAUTH_SAFE_WINDOW_END_HOUR=6
 
 v2.4 已补五项审查修复：构建上下文排除根目录及子目录中的私有`.env`/环境配置备份，仅保留根目录`.env.example`模板；门户正文的nonce/时间戳不再重置退避，有效认证配置或门户身份变化仍允许提前重试；启动参数保留选项样式和带双引号的密码；周期心跳使用单调时钟；日志进程提前退出时，入口终止Java并非零退出，Java在五秒宽限后仍未结束则强制终止。正常退出保留Java退出码并有界等待日志收尾。
 
-这些行为已加入`check`：`authenticationRegression`验证门户退避和单调心跳，`entrypointRegression`用生产脚本及Java/su-exec替身检查两个启动分支、日志故障与退出，`commandLineRegression`再用真实Commons CLI解析替身捕获的参数。详细依据、验证和未覆盖边界见[本次审查修复记录](../../Docs/Docker/DOCKER-CODE-REVIEW-FIXES-2026-10-10.md)。
+这些行为已加入`check`：`authenticationRegression`验证门户退避和单调心跳，`entrypointRegression`用生产脚本及Java/su-exec替身检查两个启动分支、日志故障与退出，`commandLineRegression`再用真实Commons CLI解析替身捕获的参数。详细依据、验证和未覆盖边界见[本次审查修复记录](../../Docs/Docker/审查与修复.md#v24)。
 
 开发者在线构建时显式加载构建覆盖文件；默认 `docker-compose.yml` 只用于部署，不包含 build：
 
@@ -45,7 +52,7 @@ network_mode: host
 restart: unless-stopped
 ```
 
-使用离线包时先导入包内镜像，再执行 `docker compose up -d --no-build --pull never`。beta 使用其包内独立 Compose 项目和名称，避免误操作正式容器。源码默认镜像标签为v2.4.1；修改版本不表示已生成新镜像或发布包。
+使用离线包时按上方步骤执行 `sh start.sh`。beta 使用其包内独立 Compose 项目和名称，避免误操作正式容器。源码默认镜像标签为v2.4.1；修改版本不表示已生成新镜像或发布包。
 
 ## 直接启动源码构建的镜像
 

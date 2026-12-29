@@ -177,10 +177,11 @@ def main():
     (package / "scripts/openwrt-watchdog.sh").write_text(watchdog, encoding="utf-8", newline="\n")
     (package / "scripts/measure-runtime.sh").write_text((source / "scripts/measure-runtime.sh").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     (package / "docker/health-state.sh").write_text((source / "docker/health-state.sh").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-    tutorial = source.parents[1] / "Docs/Docker/教程/ESurfingDialer-Docker部署教程.md"
-    (package / "README_RELEASE.md").write_text(tutorial.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    # Kotlin 包使用 docker-compose.yml，避免混入 C++ 的 compose.native.yml 教程。
+    guide = (source / "README.md").read_text(encoding="utf-8")
+    guide = guide[guide.index("## Kotlin 离线包安装"):guide.index("## 源码构建与启动")]
+    (package / "README_RELEASE.md").write_text(guide.rstrip() + "\n", encoding="utf-8", newline="\n")
     shutil.copyfile(package / "README_RELEASE.md", package / "README.md")
-    shutil.copytree(tutorial.parent / "images", package / "images", dirs_exist_ok=True)
     (package / "VERSION").write_text(VERSION + "\n", encoding="utf-8")
     (package / "BUILD_ID").write_text(args.build_id + "\n", encoding="utf-8")
     (package / "BUILDINFO.json").write_bytes(serialized(metadata))

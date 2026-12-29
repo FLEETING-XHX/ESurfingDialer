@@ -1,53 +1,8 @@
-# Release preparation: logs and recovery
+# Docker C++ 日志与恢复验证
 
-This is a source preparation record, not a new release or field acceptance report.
-No deployment ZIP or offline image archive was generated for this change.
+> 历史开发记录：本文保留当时的实现和验证快照；当前功能、配置及交付状态见[文档入口](../README.md#dockercpp)。
 
-## File logs
-
-Compose mounts the deployment directory `./log` at `/data/logs`. The installation
-and start scripts run `prepare-log.sh`, which creates a dedicated directory and
-sets its owner to UID/GID 10001 and mode 0700 using an isolated local-image helper.
-It does not pass credentials, mount application state, or start authentication.
-It changes only the directory itself, not existing files recursively. Symlink
-directories and regular files named `log` are rejected. If preparation fails,
-startup stops. Running Compose directly requires preparing this directory first.
-
-The named state volume remains unchanged. Old logs inside that volume are retained
-but hidden by the new mount, not migrated or deleted. Before upgrading, optionally
-copy the old container's logs into a separate history directory, while it still
-uses its old configuration:
-
-```sh
-mkdir -p log-history
-docker cp ESurfingDialerNative-v3.0.0-modulefix-test:/data/logs/. ./log-history/
-```
-
-Do not copy historical files over active logs. Different extracted deployment
-directories have different host log directories even when state volumes match.
-Keep the previous deployment directory until rollback is no longer needed.
-If LOG_DIR is overridden, its path needs a corresponding writable mount; use the
-default for the standard deployment.
-
-Events:
-
-- `HEARTBEAT_OK successes=1`: first confirmed keep; subsequent successes are
-  summarized at the next successful keep after 30 minutes.
-- `HEARTBEAT_FAILED`: failures are not suppressed.
-- `HEARTBEAT_RECOVERED`: first successful keep after failures.
-- `NETWORK_STATE online|portal|unreachable`: initial observation and changes only.
-  `unreachable` means no usable result from the configured probes, not proof that
-  the WAN cable is disconnected. External connectivity is separate from owned
-  authentication; `LOGIN_CONFIRMED` remains the authentication confirmation.
-
-Default retention is 3 elapsed days since an inactive file's last modification.
-Cleanup runs on startup, date change, rotation and hourly maintenance. A file can
-remain until the next cleanup. This is file-based retention, not a per-record
-72-hour cutoff. The current active file is protected. Setting 0 retains the
-legacy minimum of 24 hours. Defaults also cap a file at 10 MiB and the directory's
-managed logs at 50 MiB, so quota pressure may remove older files sooner. Only
-recognized date log files/rotations are managed; unrelated files are preserved.
-Docker json-file output has a separate size policy, not a three-day policy.
+2026-11-02 的周期学习方案由 11 月 4 日的每日容器重启替代。运行配置见[产品说明](../../Products/DockerCpp/README.md)。
 
 ## Field recovery procedure
 
@@ -137,83 +92,47 @@ User-supplied screenshot of the existing sm4-response-fix field image:
 - The screenshot uses HEARTBEAT_SUMMARY from the existing deployed image; the
   source-preparation changes above have not been packaged or deployed.
 
-## Integration status
+## Implemented diagnostics
 
-Diagnostics, reauthentication verification, and separate stable/test startup
-configuration are now implemented in source and locally checked. See
-DIAGNOSTICS-REAUTH-INTEGRATION-2026-11-02.md. The new combined acceptance package
-still requires router validation; no formal release is declared.
+OPERATION_FAILED preserves stage (probe/discovery/bootstrap/ticket/login/keep/term),
+process-local request attempt, request elapsed milliseconds, curl code, actual
+HTTP status, recovery count/delay and cause=unknown. Categories distinguish DNS,
+connection, timeout, TLS, send/receive, empty reply, response limits, HTTP status,
+decryption and protocol validation. Exception strings are never copied verbatim.
+Zero HTTP status means no status was obtained. A zero retry delay does not promise
+an immediate retry. A timeout or 5xx response alone does not identify root cause.
 
-## Formal release identity and startup policy
+```text
+OPERATION_FAILED stage=keep code=HTTP_TIMEOUT attempt=42 requestElapsedMs=45000 curl=28 http=0 retryCount=1 retryDelaySeconds=5 cause=unknown
+```
 
-User specifies v3.0.0 for the formal release (2026-11-02). Keep test image tags,
-artifact names and experimental channel labels distinct from the formal images.
-The existing test-package opt-in defaults to NATIVE_EXPERIMENTAL=0 and remains
-explicit for the current test work. Saving 1 in an existing .env persists across
-starts; installation must not overwrite it. Stable builds now omit the experimental
-opt-in requirement. This does not relabel the unaccepted candidate as
-production-ready.
+First heartbeat is HEARTBEAT_OK; stable successes remain 30-minute summaries.
+Failures and first recovery are immediate; NETWORK_STATE logs changes only.
+Compatibility HEARTBEAT_FAILED/health errors may remain broad; the companion
+OPERATION_FAILED provides the underlying observed category. Attempts reset with
+process lifetime; timestamps disambiguate restarts and eventual counter wrap.
 
-User-approved formal Docker restart policy: unless-stopped, respecting manual stop
-while permitting recovery/startup when the operator intends the service to run.
-Test packages retain restart:no for controlled acceptance and rollback. Do not
-silently alter the running router's policy. Docker restart policy is separate
-from internal heartbeat retries and planned reauthentication; no daily container
-restart is introduced. Formal watchdog configuration must match the selected
-policy and remain separately enabled by the operator.
+File logs are in ./log, bound to /data/logs. Inactive files expire 72 hours after
+last modification, checked hourly and subject to quotas. Old volume logs are
+preserved but not automatically migrated. No credentials, keys, device IDs,
+MAC/IP, full URLs or raw request/response bodies are included in new diagnostics.
 
-## Failure diagnostics implementation requirements
+Optional router snapshot: `sh collect-host-diagnostics.sh > host-diagnostics.txt`.
+It records Docker exit/OOM/restart facts, health freshness, interface link states
+and wireless disconnect match counts in the last 200 system log lines. Raw
+wireless messages and Docker error text are excluded. Missing evidence, interface
+roles and attribution are unknown. UTC snapshot time differs from default UTC+8
+application timestamps. The script reads state; it never restarts containers,
+reads .env or grants the application Docker socket/privileged access.
 
-User requirement confirmed on 2026-11-02: operators must be able to investigate
-failures from logs without exposing credentials. The following checklist is
-implemented in source and locally validated. It is not present in the older
-deployed field image until that image is replaced. Router evidence availability
-and acceptance of the new combined build remain field work.
-
-Application diagnostics:
-
-- Preserve the underlying bounded error category through transport, session and
-  heartbeat handling. Separate DNS resolution, connection establishment, timeout,
-  TLS verification/handshake, send/receive, HTTP status, empty/oversized response,
-  decryption and protocol validation errors. Keep an explicit unknown category.
-- Include the operation stage (discovery/bootstrap/ticket/login/keep/term), a
-  locally generated attempt identifier, bounded elapsed time, retry count/delay,
-  and HTTP status when actually received. Do not invent a status for failed
-  transport. Record stable numeric curl codes where useful, not raw error text.
-- Record failures promptly and recovery explicitly. Retain first-heartbeat
-  success, 30-minute success summaries and network state changes; do not return
-  to verbose per-request success logs.
-- Distinguish observations from causes: an HTTP 5xx response is an observed
-  endpoint/intermediary response, not proof of a particular server outage;
-  timeout is not proof of disconnected WAN. State cause=unknown when evidence
-  cannot identify a cause.
-
-Host diagnostics:
-
-- Provide a separate, optional router-side diagnostic path for interface/link
-  state, relevant wireless events and Docker container state, exit code,
-  OOMKilled, restart count, and health freshness. Indicate when evidence is
-  unavailable or stale. Correlate timestamps with application attempts.
-- Do not grant the application Docker socket access or privileged mode merely
-  to obtain diagnostics. Do not assume that every router uses the same WAN or
-  WLAN interface name. Client Wi-Fi disconnection cannot be inferred solely
-  from authentication-container probes.
-- Manual stop, normal shutdown, crash, externally killed process and OOM must
-  remain distinct where host evidence permits; an absent final application log
-  alone does not identify which occurred.
-
-Privacy and acceptance:
-
-- No passwords, tickets, keys, raw request/response bodies, full URLs, real
-  Client-ID/MAC, or unfiltered exception strings in normal logs. Diagnostic
-  collection must not silently enable raw authentication capture.
-- Locally test each supported failure category with synthetic inputs/endpoints,
-  its retry/recovery record, and absence of sensitive data. Test the optional
-  host collector against supported router environments, including missing tools
-  and unavailable permissions. Keep application and host evidence separate.
-- Review this checklist and its validation evidence before declaring a formal
-  release. Existing broad HEARTBEAT_TRANSPORT_ERROR logs cannot retrospectively
-  provide the missing underlying cause.
+Local validation: Linux 29 groups (27 pass, 2 default private-input groups skip),
+Windows core 9 groups, seven actual-runtime native module corpora with 331 checks
+each, TLS/DNS/encoding/timezone checks, actual PID1/health/stop guard and root file
+manifest. Host snapshots are checked with synthetic observations; router tool
+availability and the new runtime's real authentication/recovery still need field
+acceptance. Prior full-image field success does not transfer automatically.
+Raw private modules/parameters stay outside the test package. Evidence lives in
+artifacts/build/diagnostics-reauth-20261102 and artifacts/build/DockerCpp/v3.0.0-slim-diagnostics.
 
 ## Dependency inventory details
 
@@ -361,7 +280,7 @@ all failures to the last probe. No runtime source or delivery artifact changed
 for this diagnostic discussion.
 
 
-## Next-build source: WAN evidence and concise operator console - 2026-11-06
+## WAN evidence and concise operator console - 2026-11-06
 
 This section supersedes the identical-stdout/file display for the next build only.
 The delivered Chinese-log ZIP is unchanged and no replacement package is created.

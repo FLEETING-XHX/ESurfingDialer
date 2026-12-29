@@ -1,14 +1,8 @@
-# ESurfingDialer Lite Windows 客户端源码
+# Windows 经典客户端
 
-当前源码与本次发布统一为 **v2.4**，文件版本 `2.4.0.0`。采用统一验证入口，安装器、来源、摘要和结果以交付记录为准。v2.4 纳入 Pen 界面、内嵌字体、设置入口、托盘提示和自适应窗口。此前 UA2104 修复版首次真实认证已通过；新版连续心跳、恢复、安装矩阵和长期稳定仍待验。
+本目录维护 C# / WPF 客户端和 Kotlin/JVM 核心。[v2.4](../../Docs/V2.4-RELEASE.md) 是公开稳定版，当前源码与本地测试安装器为 [v2.4.1](../../Docs/V2.4.1-FIXES.md)。[C++ 测试客户端](../WindowsCpp/README.md) 独立维护。
 
-当前源码已包含新版 UI、连接恢复修复和认证状态图标。09-29 的 S1、W1–W7 八项后续修复、09-30 六项离线修复及实际 EXE 启动修复已进入本地 v2.3beta.2 包；历史安装器保持原有代码。文件摘要、验证范围与来源见[本地测试包记录](../../Docs/修复与优化总记录.md#windows)。
-v2.3beta 更新、下载与测试范围见 [测试版说明](../../Docs/修复与优化总记录.md#windows)；2.0 UI 历史见 [UI 与连接恢复历史记录](../../Docs/修复与优化总记录.md#windows)。
-后续规划见 [未来开发方向](../../Docs/修复与优化总记录.md)。
-本次修复顺序、验证结果与待现场确认项见 [认证修复计划](../../Docs/修复与优化总记录.md#windows)。
-中文操作步骤见[Windows 使用说明](../../Docs/Windows/WINDOWS-USER-GUIDE.md)；后续工作统一见[待优化与待验收清单](../../Docs/修复与优化总记录.md)。
-
-这是 ESurfingDialer 的 Windows 轻量客户端工程，用来替代臃肿的官方天翼校园客户端做测试。
+[使用说明](../../Docs/Windows/WINDOWS-USER-GUIDE.md) · [故障基线](../../Docs/Windows/WINDOWS-STABILITY-AND-MIGRATION-BASELINE.md) · [修复与验收](../../Docs/修复与优化总记录.md#windows)
 
 ## 当前能力
 
@@ -26,9 +20,9 @@ v2.3beta 更新、下载与测试范围见 [测试版说明](../../Docs/修复�
 - 安装包内置 .NET 运行环境和精简 Java 运行环境。
 - 认证核心从 `core/ESurfingDialerCore` 源码重新构建，不反编译旧 `client.jar`。
 
-## 版本规则
+## 版本沿革
 
-- `1.00`：当前第一版测试安装包。
+- `1.00`：第一版测试安装包。
 - `1.01`：界面底部增加免费开源说明和原作者项目致谢链接。
 - `2.0`：重做客户端界面，加入多账户、日志导出、连接恢复和认证状态托盘图标。
 - `2.1`：完成轻量增强连接策略，加入有边界的异常恢复与恢复事件日志。
@@ -36,9 +30,8 @@ v2.3beta 更新、下载与测试范围见 [测试版说明](../../Docs/修复�
 - `2.3beta`：补齐会话初始化诊断、动态门户入口、严格响应校验、会话 IP 隔离、无效句柄边界、有限协议重试与有时限的阶段监督；真实认证兼容性待现场验证。
 - `2.3beta.2`：本地测试包，加入八项与六项后续修复、修复实际程序入口崩溃；文件版本 2.3.0.2，核心仍为 1.4.0。未推送或发布，真实连接与长期使用仍待验收。
 - `2.3beta.3`：加入门户属性查询串/等值auth兼容与分阶段XML诊断；修复启动验证误通过，统一执行核心回归、发布副本回归、实际EXE就绪/清理及来源/摘要检查。文件版本2.3.0.3，核心仍为1.4.0；UA2104修复版10-09首次认证已通过，长期待验。
-- v2.2 有已知认证失败问题。v2.3beta 提供测试安装包，下载请到 [Releases](https://github.com/FLEETING-XHX/ESurfingDialer/releases/tag/v2.3beta)；不应据本地回归结果认定校园网兼容性已恢复，测试前保留可用认证方式。
-
-10-08后续beta3认证通道修复：旧Windows UA触发初始化HTTP200/空正文，改为经对照验证的64位通道，原生库保持。无账号测试身份已完成初始化与真实票据响应解析；修复包仍为2.3beta.3/2.3.0.3，使用独立目录与摘要区分，见[修复交付记录](../../Docs/Windows/WINDOWS-BOOTSTRAP-UA-FIX-2026-10-08.md)。10-09真实用户登录/首次确认心跳与外网已通过；连续心跳、恢复和长期稳定尚待验收。
+- `2.4`：纳入 UA2104、内嵌字体、设置入口、自适应窗口和统一发布验证。
+- `2.4.1`：修复会话归属与恢复预算，增加每日重登。
 
 ## 源码验证
 
@@ -60,13 +53,7 @@ dotnet run --project ./tests/ClientRegression/ClientRegression.csproj --no-resto
 pwsh -NoProfile -File scripts/Build-LocalBeta.ps1 -Offline
 ```
 
-构建完成后安装包输出到：
-
-```text
-dist\v2.3beta.3\ESurfingDialer-Windows-v2.3beta.3-Setup.exe
-```
-
-最终交付另存于仓库的 `artifacts/packages/Windows/Windows客户端_v2.3beta.3`。重复构建需同时指定新的 `-OutputRoot`、`-ValidationDirectory` 和 `-DeliveryDirectory`，各自必须位于工程dist、artifacts和产品最终安装包根目录内。`Build-Installer.ps1`仅为底层编译步骤，不代表发布门禁通过；此流程不安装到用户程序目录，不验证真实升级/卸载或校园网认证，不提交、推送、上传。
+正式构建入口为 `scripts/Build-Release.ps1`。两个入口从工程读取版本。重复构建需指定新的 `-OutputRoot`、`-ValidationDirectory` 和 `-DeliveryDirectory`。底层 `Build-Installer.ps1` 只负责安装器编译。
 
 ## 日志位置
 

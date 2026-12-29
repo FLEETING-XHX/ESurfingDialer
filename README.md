@@ -16,16 +16,7 @@
 
 [查看 Docker 版本安装运行教程](Docs/教程/Docker新手安装教程.md)
 
-推荐下载 `ESurfingDialer-Docker-v3.0.1-auto.zip` 自动适配版本，也可以根据设备架构选择对应安装包。
-
-主要功能：
-
-- 自动认证与心跳保活，支持异常恢复。
-- 每日定时重启，减少长期运行故障。
-- 中文运行日志，支持自动清理。
-- 保留设备身份和配置，方便后续升级。
-
-**注意：** arm64 / armv7 已通过模拟环境测试，暂未完成真机长期运行验证。
+自动版根据设备架构导入镜像。升级时保留原有 `.env`、Compose 项目名和状态卷。ARM 已通过模拟测试，真机长测待完成。
 
 ### OpenWrt 原生软件包（v3.0.1）
 
@@ -38,7 +29,7 @@
 | arm_cortex-a7_neon-vfpv4 | [IPK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_arm_cortex-a7_neon-vfpv4.ipk) | [APK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/esurfingdialer_openwrt_v3.0.1_arm_cortex-a7_neon-vfpv4.apk) |
 | LuCI 管理界面（通用） | [IPK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/luci-app-esurfingdialer_openwrt_v3.0.1_all.ipk) | [APK](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/luci-app-esurfingdialer_openwrt_v3.0.1_noarch.apk) |
 
-[升级说明](https://github.com/FLEETING-XHX/ESurfingDialer/releases/tag/v3.0.0#openwrt-原生安装包)
+[安装、升级与测试版回退](Products/OpenWrt/RELEASE.md) · [LuCI 与命令行配置](Products/OpenWrt/README.md)
 
 ### Windows 客户端（v2.4 稳定版）
 
@@ -54,24 +45,9 @@
 
 [**下载 Windows C++ 0.1.1 测试版**](https://github.com/FLEETING-XHX/ESurfingDialer/releases/download/v3.0.0/ESurfingDialer-WindowsCpp-0.1.1-2082-test-x64-Setup.exe)
 
-## 版本状态
-
-| 产品 | 当前版本 | 状态 |
-| --- | --- | --- |
-| Docker C++ | v3.0.1 | 已发布 |
-| OpenWrt 原生软件包 | v3.0.1 | 已发布 |
-| Windows 客户端 | v2.4 | 稳定版已发布 |
-| Windows C++ 客户端 | 0.1.1 | 测试版已发布 |
-
-历史版本可在 [Releases](https://github.com/FLEETING-XHX/ESurfingDialer/releases) 中下载。
-
 ## 项目文档
 
-- [v3.0.1 发布说明](https://github.com/FLEETING-XHX/ESurfingDialer/releases/tag/v3.0.0)
-- [Docker 版本安装运行教程](Docs/教程/Docker新手安装教程.md)
-- [Windows 使用说明](Docs/Windows/WINDOWS-USER-GUIDE.md)
-- [文档目录](Docs/README.md)
-- [项目目录与源码说明](Docs/目录与产物说明.md)
+[文档目录](Docs/README.md) · [源码与产物](Docs/目录与产物说明.md) · [历史发布](https://github.com/FLEETING-XHX/ESurfingDialer/releases)
 
 ## 致谢
 

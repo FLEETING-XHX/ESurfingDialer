@@ -27,7 +27,7 @@ def main():
         spec = importlib.util.spec_from_file_location('package_experimental', source / 'scripts/package-experimental.py')
         generator = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(generator)
-        for name, script in generator.deployment_scripts('3.0.0', args.architectures, args.image_suffix).items():
+        for name, script in generator.deployment_scripts(generator.VERSION, args.architectures, args.image_suffix).items():
             (package / name).write_text(script, encoding='utf-8', newline='\n')
         for name in ('.env.example', 'compose.native.yml'):
             text=(source / name).read_text(encoding='utf-8')
@@ -37,10 +37,10 @@ def main():
         for name in ('collect-host-diagnostics.sh','openwrt-watchdog.sh'):
             destination=package/name if name.startswith('collect-') else package/'scripts'/name
             destination.parent.mkdir(parents=True,exist_ok=True)
-            destination.write_text((source/'scripts'/name).read_text(encoding='utf-8').replace('ESurfingDialerNative-v3.0.0}',container+'}'),encoding='utf-8',newline='\n')
+            destination.write_text(generator.container_script(name, container),encoding='utf-8',newline='\n')
         (package / 'BUILDINFO.json').write_text(json.dumps(dict(production_ready=False, real_authentication=False,
-            image_version='3.0.0'+args.image_suffix,
-            images=[dict(architecture=arch, file=f'images/esurfing-dialer-native-v3.0.0{args.image_suffix}-{arch}.tar.gz') for arch in args.architectures])))
+            image_version=generator.VERSION+args.image_suffix,
+            images=[dict(architecture=arch, file=f'images/esurfing-dialer-native-v{generator.VERSION}{args.image_suffix}-{arch}.tar.gz') for arch in args.architectures])))
         (package / 'SHA256SUMS').write_text('')
     else:
         assert args.package is not None, '请提供包路径或--source'

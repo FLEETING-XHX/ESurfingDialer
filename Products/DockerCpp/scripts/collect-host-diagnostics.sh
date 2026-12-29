@@ -1,7 +1,7 @@
 #!/bin/sh
 # Optional, read-only router snapshot. No account/config/body/socket mounts.
 set -eu
-container="${CONTAINER_NAME:-ESurfingDialerNative-v3.0.0}"
+container="${CONTAINER_NAME:-ESurfingDialerNative-v3.0.1}"
 case "$container" in ''|-*|*[!A-Za-z0-9_.-]*) echo 'HOST_DIAGNOSTIC INVALID_CONTAINER_NAME'; exit 2 ;; esac
 printf 'HOST_DIAGNOSTIC utc=%s cause=unknown\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 if command -v docker >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
